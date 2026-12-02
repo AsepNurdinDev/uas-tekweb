@@ -15,7 +15,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/common/PageElements';
 import { authApi } from '@/utils/api';
-import { useAuthStore } from '@/utils/auth';
+import { useAuth } from '@/utils/auth';
 import { cn, getInitials } from '@/utils/formatDate';
 
 const adminNavItems = [
@@ -30,7 +30,7 @@ const adminNavItems = [
 ];
 
 export function AdminSidebar({ onClose }) {
-  const { user, clearAuth } = useAuthStore();
+  const { user, clearAuth } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 

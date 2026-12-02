@@ -18,7 +18,7 @@ import {
   Input,
 } from '@/components/common/ui';
 import { ApiError, authApi, eventApi, orderApi, QUERY_KEYS, ticketApi } from '@/utils/api';
-import { useAuthStore } from '@/utils/auth';
+import { useAuth } from '@/utils/auth';
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter.').max(120),
@@ -26,7 +26,7 @@ const profileSchema = z.object({
 });
 
 export default function ProfilePage() {
-  const { user, setUser } = useAuthStore();
+  const { user, setUser } = useAuth();
   const queryClient = useQueryClient();
 
   const myEventsQuery = useQuery({

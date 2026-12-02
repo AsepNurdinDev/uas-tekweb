@@ -17,7 +17,7 @@ import {
   Input,
 } from '@/components/common/ui';
 import { ApiError, authApi, QUERY_KEYS } from '@/utils/api';
-import { useAuthStore } from '@/utils/auth';
+import { useAuth } from '@/utils/auth';
 
 const loginSchema = z.object({
   email: z.string().trim().min(1, 'Email wajib diisi.').email('Format email tidak valid.'),
@@ -27,7 +27,7 @@ const loginSchema = z.object({
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const setAuth = useAuthStore((s) => s.setAuth);
+  const { setAuth } = useAuth();
   const queryClient = useQueryClient();
 
   const {

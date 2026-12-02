@@ -17,7 +17,7 @@ import {
   Input,
 } from '@/components/common/ui';
 import { ApiError, authApi, QUERY_KEYS } from '@/utils/api';
-import { useAuthStore } from '@/utils/auth';
+import { useAuth } from '@/utils/auth';
 
 const registerSchema = z
   .object({
@@ -34,7 +34,7 @@ const registerSchema = z
 export default function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const setAuth = useAuthStore((s) => s.setAuth);
+  const { setAuth } = useAuth();
   const queryClient = useQueryClient();
 
   const {

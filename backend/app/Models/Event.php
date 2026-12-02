@@ -32,6 +32,11 @@ class Event extends Model
         return $this->hasMany(TicketType::class);
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     public function scopePubliclyVisible($q)
     {
         return $q->where('status', 'approved')->where('is_published', true)->where('starts_at', '>=', now()->subDays(1));

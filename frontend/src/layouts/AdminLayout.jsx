@@ -2,10 +2,10 @@ import { Menu } from 'lucide-react';
 import { Link, Outlet } from 'react-router-dom';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { Button } from '@/components/common/ui';
-import { useUiStore } from '@/utils/auth';
+import { useUi } from '@/utils/auth';
 
 export function AdminLayout() {
-  const { mobileSidebarOpen, setMobileSidebarOpen } = useUiStore();
+  const { mobileSidebarOpen, setMobileSidebarOpen } = useUi();
 
   return (
     <div className="flex min-h-screen bg-slate-50">

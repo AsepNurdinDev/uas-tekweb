@@ -110,9 +110,13 @@ class EventController extends Controller
     public function destroyOwn(Request $r, Event $event)
     {
         abort_unless($event->user_id === $r->user()->id, 404);
-        if ($event->status === 'approved') {
-            return response()->json(['message' => 'Event yang telah disetujui tidak dapat dihapus sendiri. Hubungi Admin.'], 422);
-        }$event->delete();
+        if (! in_array($event->status, ['pending', 'rejected'])) {
+            return response()->json(['message' => 'Hanya pengajuan berstatus pending atau ditolak yang dapat dihapus sendiri. Hubungi Admin untuk event yang sudah disetujui.'], 422);
+        }
+        if ($event->orders()->exists()) {
+            return response()->json(['message' => 'Event sudah memiliki riwayat pesanan dan tidak dapat dihapus.'], 422);
+        }
+        $event->delete();
 
         return response()->json(['message' => 'Pengajuan dihapus.']);
     }
@@ -154,6 +158,9 @@ class EventController extends Controller
 
     public function adminDestroy(Event $event)
     {
+        if ($event->orders()->exists()) {
+            return response()->json(['message' => 'Event tidak dapat dihapus karena sudah memiliki riwayat pesanan tiket. Ubah status menjadi Dibatalkan jika acara batal.'], 422);
+        }
         $event->delete();
 
         return response()->json(['message' => 'Event dihapus.']);

@@ -6,12 +6,12 @@ import { CardGridSkeleton, EmptyState, ErrorState } from '@/components/common/Fe
 import { PageHeader, Pagination, TicketStatusBadge } from '@/components/common/PageElements';
 import { Button } from '@/components/common/ui';
 import { QUERY_KEYS, resolveStorageUrl, ticketApi } from '@/utils/api';
-import { useAuthStore } from '@/utils/auth';
+import { useAuth } from '@/utils/auth';
 import { formatCurrency, formatDateRange } from '@/utils/formatDate';
 
 export default function MyTicketsPage() {
   const [page, setPage] = useState(1);
-  const user = useAuthStore((s) => s.user);
+  const { user } = useAuth();
 
   const ticketsQuery = useQuery({
     queryKey: QUERY_KEYS.myTickets(page),

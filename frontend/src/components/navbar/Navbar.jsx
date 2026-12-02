@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/common/ui';
 import { authApi } from '@/utils/api';
-import { useAuthStore } from '@/utils/auth';
+import { useAuth } from '@/utils/auth';
 import { cn, getInitials } from '@/utils/formatDate';
 
 const navItems = [
@@ -34,7 +34,7 @@ const navItems = [
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { isAuthenticated, user, clearAuth } = useAuthStore();
+  const { isAuthenticated, user, clearAuth } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 

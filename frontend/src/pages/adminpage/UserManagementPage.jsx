@@ -23,11 +23,11 @@ import {
   TableRow,
 } from '@/components/common/ui';
 import { adminApi, ApiError, QUERY_KEYS } from '@/utils/api';
-import { useAuthStore } from '@/utils/auth';
+import { useAuth } from '@/utils/auth';
 import { formatDateTime } from '@/utils/formatDate';
 
 export default function UserManagementPage() {
-  const currentUser = useAuthStore((s) => s.user);
+  const { user: currentUser } = useAuth();
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');

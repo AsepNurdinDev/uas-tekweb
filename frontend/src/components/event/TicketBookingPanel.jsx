@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from '@/components/common/ui';
 import { ApiError, orderApi } from '@/utils/api';
-import { useAuthStore } from '@/utils/auth';
+import { useAuth } from '@/utils/auth';
 import { formatCurrency, formatDateRange, isEventBookable } from '@/utils/formatDate';
 
 const MAX_QTY_PER_TYPE = 10;
@@ -27,7 +27,7 @@ export function TicketBookingPanel({ event }) {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { isAuthenticated } = useAuth();
 
   const [quantities, setQuantities] = useState({});
   const [confirmOpen, setConfirmOpen] = useState(false);

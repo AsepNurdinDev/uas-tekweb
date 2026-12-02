@@ -7,7 +7,7 @@ import { Pagination } from '@/components/common/PageElements';
 import { Button, Input } from '@/components/common/ui';
 import { EventCard } from '@/components/event/EventCard';
 import { categoryApi, eventApi, QUERY_KEYS } from '@/utils/api';
-import { useAuthStore } from '@/utils/auth';
+import { useAuth } from '@/utils/auth';
 import { cn } from '@/utils/formatDate';
 
 export default function HomePage() {
@@ -15,7 +15,7 @@ export default function HomePage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [page, setPage] = useState(1);
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuthStore();
+  const { isAuthenticated, user } = useAuth();
 
   const categoriesQuery = useQuery({
     queryKey: QUERY_KEYS.categories,

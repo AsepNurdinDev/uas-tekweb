@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { QueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '@/utils/auth';
+import { clearStoredAuth, getAuthToken } from '@/utils/auth';
 import { toApiDateTime } from '@/utils/formatDate';
 
 export const APP_NAME = 'Community Event';
@@ -141,7 +141,7 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().token;
+  const token = getAuthToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -161,7 +161,7 @@ apiClient.interceptors.response.use(
     const requestUrl = error.config?.url ?? '';
 
     if (status === 401 && !requestUrl.includes('/login') && !requestUrl.includes('/register')) {
-      useAuthStore.getState().clearAuth();
+      clearStoredAuth();
       if (unauthorizedHandler) unauthorizedHandler();
     }
 

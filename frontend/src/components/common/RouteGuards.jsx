@@ -1,9 +1,43 @@
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuthStore } from '@/utils/auth';
+import { toast } from 'sonner';
+import { authApi, QUERY_KEYS, queryClient, registerUnauthorizedHandler } from '@/utils/api';
+import { useAuth } from '@/utils/auth';
+
+export function SessionSynchronizer() {
+  const { token, setUser, clearAuth } = useAuth();
+
+  const meQuery = useQuery({
+    queryKey: QUERY_KEYS.me,
+    queryFn: () => authApi.getMe(),
+    enabled: Boolean(token),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (meQuery.data?.user) {
+      setUser(meQuery.data.user);
+    }
+  }, [meQuery.data, setUser]);
+
+  useEffect(() => {
+    registerUnauthorizedHandler(() => {
+      clearAuth();
+      queryClient.clear();
+      toast.error('Sesi Anda telah berakhir. Silakan login kembali.');
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login');
+      }
+    });
+  }, [clearAuth]);
+
+  return null;
+}
 
 export function GuestRoute({ children }) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const user = useAuthStore((s) => s.user);
+  const { isAuthenticated, user } = useAuth();
   const location = useLocation();
 
   if (isAuthenticated && user) {
@@ -18,8 +52,7 @@ export function GuestRoute({ children }) {
 }
 
 export function ProtectedRoute({ children }) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const token = useAuthStore((s) => s.token);
+  const { isAuthenticated, token } = useAuth();
   const location = useLocation();
 
   if (!isAuthenticated || !token) {
@@ -31,9 +64,7 @@ export function ProtectedRoute({ children }) {
 }
 
 export function AdminRoute({ children }) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const token = useAuthStore((s) => s.token);
-  const user = useAuthStore((s) => s.user);
+  const { isAuthenticated, token, user } = useAuth();
   const location = useLocation();
 
   if (!isAuthenticated || !token) {

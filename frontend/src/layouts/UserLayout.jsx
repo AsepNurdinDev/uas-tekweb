@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { BrandLogo } from '@/components/common/PageElements';
 import { Button } from '@/components/common/ui';
 import { authApi } from '@/utils/api';
-import { useAuthStore, useUiStore } from '@/utils/auth';
+import { useAuth, useUi } from '@/utils/auth';
 import { cn, getInitials } from '@/utils/formatDate';
 
 const userNavItems = [
@@ -29,8 +29,8 @@ const userNavItems = [
 ];
 
 export function UserLayout() {
-  const { user, clearAuth } = useAuthStore();
-  const { mobileSidebarOpen, setMobileSidebarOpen } = useUiStore();
+  const { user, clearAuth } = useAuth();
+  const { mobileSidebarOpen, setMobileSidebarOpen } = useUi();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 

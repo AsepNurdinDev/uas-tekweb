@@ -88,7 +88,7 @@ export default function MyEventsPage() {
           {events.map((event) => {
             const poster = resolveStorageUrl(event.poster_url ?? event.poster_path);
             const canEdit = event.status === 'pending' || event.status === 'rejected';
-            const canDelete = event.status !== 'approved';
+            const canDelete = event.status === 'pending' || event.status === 'rejected';
 
             return (
               <Card key={event.id} className="overflow-hidden">

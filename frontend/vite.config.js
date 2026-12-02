@@ -18,7 +18,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],
-          query: ['@tanstack/react-query', 'axios', 'zustand'],
+          query: ['@tanstack/react-query', 'axios'],
           charts: ['recharts'],
           forms: ['react-hook-form', 'zod', '@hookform/resolvers'],
         },
