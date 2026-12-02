@@ -1,11 +1,11 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\EventController;
-use App\Http\Controllers\Api\CategoryController;
-use App\Http\Controllers\Api\TicketOrderController;
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\TicketOrderController;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
@@ -48,7 +48,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/ticket-types/{ticketType}', [EventController::class, 'deleteTicketType']);
 
             Route::get('/categories', [CategoryController::class, 'adminIndex']);
-            Route::apiResource('categories', CategoryController::class)->except(['index','show']);
+            Route::apiResource('categories', CategoryController::class)->except(['index', 'show']);
             Route::get('/users', [AdminController::class, 'users']);
             Route::patch('/users/{user}/role', [AdminController::class, 'updateUserRole']);
             Route::get('/orders', [TicketOrderController::class, 'adminIndex']);
