@@ -9,6 +9,38 @@ class EventResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        return ['id' => $this->id, 'title' => $this->title, 'slug' => $this->slug, 'description' => $this->description, 'poster_url' => $this->poster_path ? url('storage/'.$this->poster_path) : null, 'venue_name' => $this->venue_name, 'address' => $this->address, 'city' => $this->city, 'starts_at' => $this->starts_at?->toISOString(), 'ends_at' => $this->ends_at?->toISOString(), 'organizer_name' => $this->organizer_name, 'organizer_contact' => $this->organizer_contact, 'status' => $this->status, 'category' => $this->whenLoaded('category'), 'ticket_types' => $this->whenLoaded('ticketTypes', fn () => $this->ticketTypes->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'description' => $t->description, 'price' => $t->price, 'quota' => $t->quota, 'sold' => $t->sold, 'available' => $t->available])), 'created_at' => $this->created_at?->toISOString()];
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'slug' => $this->slug,
+            'description' => $this->description,
+            'poster_url' => $this->poster_path ? url('storage/'.$this->poster_path) : null,
+            'venue_name' => $this->venue_name,
+            'address' => $this->address,
+            'city' => $this->city,
+            'starts_at' => $this->starts_at?->toISOString(),
+            'ends_at' => $this->ends_at?->toISOString(),
+            'organizer_name' => $this->organizer_name,
+            'organizer_contact' => $this->organizer_contact,
+            'status' => $this->status,
+            'is_published' => (bool) $this->is_published,
+            'admin_note' => $this->admin_note,
+            'user' => $this->whenLoaded('user', fn () => [
+                'id' => $this->user->id,
+                'name' => $this->user->name,
+                'email' => $this->user->email,
+            ]),
+            'category' => $this->whenLoaded('category'),
+            'ticket_types' => $this->whenLoaded('ticketTypes', fn () => $this->ticketTypes->map(fn ($t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'description' => $t->description,
+                'price' => $t->price,
+                'quota' => $t->quota,
+                'sold' => $t->sold,
+                'available' => $t->available,
+            ])),
+            'created_at' => $this->created_at?->toISOString(),
+        ];
     }
 }
