@@ -1,0 +1,15 @@
+services:
+  frontend:
+    restart: unless-stopped
+
+  backend:
+    restart: unless-stopped
+
+  backend-nginx:
+    restart: unless-stopped
+
+  database:
+    restart: unless-stopped
+
+  cloudflared:
+    restart: unless-stopped
