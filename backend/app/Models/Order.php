@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Order extends Model
 {
-    protected $fillable = ['user_id', 'event_id', 'order_code', 'total_amount', 'status', 'payment_proof_path', 'payment_note', 'admin_note', 'verified_by', 'paid_at', 'expires_at'];
+    protected $fillable = ['user_id', 'event_id', 'order_code', 'total_amount', 'status', 'payment_gateway', 'snap_token', 'snap_redirect_url', 'payment_transaction_id', 'payment_type', 'payment_proof_path', 'payment_note', 'admin_note', 'verified_by', 'paid_at', 'expires_at'];
 
     protected $casts = ['total_amount' => 'integer', 'paid_at' => 'datetime', 'expires_at' => 'datetime'];
 

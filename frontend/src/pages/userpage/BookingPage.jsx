@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Clock,
   Eye,
-  Info,
   ReceiptText,
   Ticket,
   Upload,
@@ -34,8 +33,7 @@ import {
   CardTitle,
   Select,
 } from '@/components/common/ui';
-import { PaymentProofUploadForm } from '@/components/event/PaymentProofUploadForm';
-import { ApiError, orderApi, QUERY_KEYS, resolveStorageUrl } from '@/utils/api';
+import { ApiError, orderApi, QUERY_KEYS } from '@/utils/api';
 import { formatCurrency, formatDateTime } from '@/utils/formatDate';
 
 function BookingDetailView({ orderId }) {
@@ -61,6 +59,20 @@ function BookingDetailView({ orderId }) {
     },
   });
 
+  const paymentMutation = useMutation({
+    mutationFn: (id) => orderApi.createPayment(id),
+    onSuccess: (res) => {
+      if (res.payment?.redirect_url) {
+        window.location.assign(res.payment.redirect_url);
+      } else {
+        toast.error('Link pembayaran Midtrans tidak tersedia.');
+      }
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : 'Gagal membuka pembayaran Midtrans.');
+    },
+  });
+
   if (orderQuery.isLoading) return <PageLoader label="Memuat detail pesanan..." />;
   if (orderQuery.isError || !orderQuery.data) {
     return (
@@ -74,9 +86,8 @@ function BookingDetailView({ orderId }) {
 
   const order = orderQuery.data;
   const isExpired = Boolean(order.expires_at && new Date(order.expires_at).getTime() < Date.now());
-  const canUploadProof = order.status === 'pending_payment' && !isExpired;
+  const canPay = order.status === 'pending_payment' && !isExpired;
   const canCancel = order.status === 'pending_payment' || order.status === 'pending_verification';
-  const proofUrl = resolveStorageUrl(order.payment_proof_url);
 
   return (
     <div className="space-y-6">
@@ -246,55 +257,41 @@ function BookingDetailView({ orderId }) {
         <div className="space-y-6 lg:col-span-5">
           <Card>
             <CardHeader>
-              <CardTitle>Pembayaran Transfer Bank Manual</CardTitle>
+              <CardTitle>Pembayaran Midtrans</CardTitle>
               <CardDescription>
-                Selesaikan pembayaran sesuai total tagihan sebelum batas waktu berakhir.
+                Selesaikan pembayaran melalui metode yang tersedia di halaman pembayaran Midtrans.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-5">
-              {order.status === 'pending_payment' && (
-                <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" />
-                  <p>
-                    Lakukan transfer bank manual sesuai nominal{' '}
-                    <strong>{formatCurrency(order.total_amount)}</strong> lalu unggah bukti
-                    transfer sebelum <strong>{formatDateTime(order.expires_at)}</strong>.
-                  </p>
-                </div>
-              )}
-
-              {canUploadProof ? (
-                <PaymentProofUploadForm orderId={order.id} />
+            <CardContent className="space-y-4">
+              {canPay ? (
+                <>
+                  <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3.5 text-sm text-indigo-900">
+                    <p className="font-semibold">Pesanan menunggu pembayaran</p>
+                    <p className="mt-1 text-xs text-indigo-800">
+                      Total {formatCurrency(order.total_amount)}. Selesaikan pembayaran sebelum {formatDateTime(order.expires_at)}.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    className="w-full"
+                    onClick={() => paymentMutation.mutate(order.id)}
+                    isLoading={paymentMutation.isPending}
+                  >
+                    Lanjutkan Pembayaran
+                  </Button>
+                </>
               ) : order.status === 'pending_payment' && isExpired ? (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
-                  Batas waktu pembayaran untuk pesanan ini telah lewat.
+                  Batas waktu pembayaran untuk pesanan ini telah lewat. Status akan diperbarui setelah notifikasi Midtrans diterima.
                 </div>
-              ) : null}
-
-              {proofUrl && (
-                <div className="space-y-2.5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Bukti Transfer Terunggah
-                  </p>
-                  <a
-                    href={proofUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
-                  >
-                    <img
-                      src={proofUrl}
-                      alt={`Bukti pembayaran ${order.order_code}`}
-                      className="max-h-72 w-full object-contain"
-                    />
-                  </a>
-                  {order.payment_note && (
-                    <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-                      <span className="font-semibold text-slate-800">Catatan Anda:</span>{' '}
-                      {order.payment_note}
-                    </div>
-                  )}
+              ) : order.status === 'paid' ? (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+                  Pembayaran berhasil. Tiket digital telah diterbitkan.
                 </div>
+              ) : (
+                <p className="text-sm text-slate-600">
+                  Status pembayaran: <strong>{order.status}</strong>
+                </p>
               )}
             </CardContent>
           </Card>
@@ -353,7 +350,7 @@ export default function BookingPage() {
     <div className="space-y-6">
       <PageHeader
         title="Riwayat Pesanan"
-        description="Kelola pemesanan tiket, unggah bukti transfer, dan pantau status verifikasi."
+        description="Kelola pemesanan tiket dan pantau status pembayaran Midtrans."
         actions={
           <div className="w-full sm:w-56">
             <Select
