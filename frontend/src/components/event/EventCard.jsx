@@ -6,13 +6,18 @@ import {
   formatCurrency,
   formatDate,
   getLowestTicketPrice,
-  getTotalAvailableTickets,
+  getPurchasableTicketsCount,
+  getTicketSaleState,
 } from '@/utils/formatDate';
 
 export function EventCard({ event }) {
   const poster = resolveStorageUrl(event.poster_url ?? event.poster_path);
   const lowestPrice = getLowestTicketPrice(event.ticket_types);
-  const available = getTotalAvailableTickets(event.ticket_types);
+  const available = getPurchasableTicketsCount(event.ticket_types);
+  const ticketStates = (event.ticket_types ?? []).map((tt) => getTicketSaleState(tt));
+  const hasUpcoming = ticketStates.some((s) => s.status === 'upcoming');
+  const allExpired =
+    ticketStates.length > 0 && ticketStates.every((s) => s.status === 'expired');
 
   return (
     <Link
@@ -46,6 +51,14 @@ export function EventCard({ event }) {
           {available > 0 ? (
             <Badge variant="success" className="bg-emerald-50/95 shadow-xs">
               {available} tiket tersisa
+            </Badge>
+          ) : hasUpcoming ? (
+            <Badge variant="info" className="bg-blue-50/95 shadow-xs">
+              Segera Dibuka
+            </Badge>
+          ) : allExpired ? (
+            <Badge variant="neutral" className="bg-slate-100/95 shadow-xs">
+              Penjualan Berakhir
             </Badge>
           ) : (
             <Badge variant="danger" className="bg-red-50/95 shadow-xs">

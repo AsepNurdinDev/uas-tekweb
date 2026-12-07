@@ -18,24 +18,37 @@ import {
 import { resolveStorageUrl } from '@/utils/api';
 import { toDateTimeLocalInput } from '@/utils/formatDate';
 
-const ticketTypeSchema = z.object({
-  id: z.number().nullable().optional(),
-  sold: z.number().optional(),
-  name: z
-    .string()
-    .trim()
-    .min(2, 'Nama tiket minimal 2 karakter.')
-    .max(100, 'Nama tiket maksimal 100 karakter.'),
-  description: z.string().trim().max(500).optional().nullable(),
-  price: z.coerce
-    .number({ invalid_type_error: 'Harga harus berupa angka.' })
-    .int('Harga harus bilangan bulat.')
-    .min(0, 'Harga tidak boleh negatif.'),
-  quota: z.coerce
-    .number({ invalid_type_error: 'Kuota harus berupa angka.' })
-    .int('Kuota harus bilangan bulat.')
-    .min(1, 'Kuota minimal 1 tiket.'),
-});
+const ticketTypeSchema = z
+  .object({
+    id: z.number().nullable().optional(),
+    sold: z.number().optional(),
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Nama tiket minimal 2 karakter.')
+      .max(100, 'Nama tiket maksimal 100 karakter.'),
+    description: z.string().trim().max(500).optional().nullable(),
+    price: z.coerce
+      .number({ invalid_type_error: 'Harga harus berupa angka.' })
+      .int('Harga harus bilangan bulat.')
+      .min(0, 'Harga tidak boleh negatif.'),
+    quota: z.coerce
+      .number({ invalid_type_error: 'Kuota harus berupa angka.' })
+      .int('Kuota harus bilangan bulat.')
+      .min(1, 'Kuota minimal 1 tiket.'),
+    sales_starts_at: z.string().optional().nullable(),
+    sales_ends_at: z.string().optional().nullable(),
+  })
+  .refine(
+    (data) =>
+      !data.sales_starts_at ||
+      !data.sales_ends_at ||
+      new Date(data.sales_ends_at).getTime() > new Date(data.sales_starts_at).getTime(),
+    {
+      message: 'Waktu berakhir penjualan harus setelah waktu mulai penjualan.',
+      path: ['sales_ends_at'],
+    },
+  );
 
 const eventFormSchema = z
   .object({
@@ -64,7 +77,29 @@ const eventFormSchema = z
       message: 'Waktu selesai harus setelah waktu mulai.',
       path: ['ends_at'],
     },
-  );
+  )
+  .superRefine((data, ctx) => {
+    if (!data.starts_at) return;
+    const eventStartMs = new Date(data.starts_at).getTime();
+    if (Number.isNaN(eventStartMs)) return;
+
+    data.ticket_types.forEach((tt, index) => {
+      if (tt.sales_starts_at && new Date(tt.sales_starts_at).getTime() > eventStartMs) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Waktu mulai penjualan tiket tidak boleh melewati waktu mulai event.',
+          path: ['ticket_types', index, 'sales_starts_at'],
+        });
+      }
+      if (tt.sales_ends_at && new Date(tt.sales_ends_at).getTime() > eventStartMs) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Masa berlaku penjualan tiket tidak boleh melewati waktu mulai event.',
+          path: ['ticket_types', index, 'sales_ends_at'],
+        });
+      }
+    });
+  });
 
 export function EventSubmissionForm({
   categories,
@@ -103,8 +138,21 @@ export function EventSubmissionForm({
               description: t.description ?? '',
               price: t.price,
               quota: t.quota,
+              sales_starts_at: toDateTimeLocalInput(t.sales_starts_at),
+              sales_ends_at: toDateTimeLocalInput(t.sales_ends_at),
             }))
-          : [{ id: null, sold: 0, name: 'Reguler', description: '', price: 0, quota: 50 }],
+          : [
+              {
+                id: null,
+                sold: 0,
+                name: 'Reguler',
+                description: '',
+                price: 0,
+                quota: 50,
+                sales_starts_at: '',
+                sales_ends_at: '',
+              },
+            ],
     },
   });
 
@@ -121,6 +169,8 @@ export function EventSubmissionForm({
         description: tt.description || null,
         price: Number(tt.price),
         quota: Number(tt.quota),
+        sales_starts_at: tt.sales_starts_at || null,
+        sales_ends_at: tt.sales_ends_at || null,
       })),
     });
   };
@@ -290,7 +340,16 @@ export function EventSubmissionForm({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => append({ name: '', description: '', price: 0, quota: 25 })}
+            onClick={() =>
+              append({
+                name: '',
+                description: '',
+                price: 0,
+                quota: 25,
+                sales_starts_at: '',
+                sales_ends_at: '',
+              })
+            }
           >
             <Plus className="h-4 w-4" />
             Tambah Tiket
@@ -361,6 +420,34 @@ export function EventSubmissionForm({
                     type="number"
                     min={1}
                     {...register(`ticket_types.${index}.quota`)}
+                  />
+                </FormField>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField
+                  id={`ticket_types.${index}.sales_starts_at`}
+                  label="Berlaku Mulai (Opsional)"
+                  hint="Kosongkan jika langsung dibuka saat terbit."
+                  error={errors.ticket_types?.[index]?.sales_starts_at?.message}
+                >
+                  <Input
+                    id={`ticket_types.${index}.sales_starts_at`}
+                    type="datetime-local"
+                    {...register(`ticket_types.${index}.sales_starts_at`)}
+                  />
+                </FormField>
+
+                <FormField
+                  id={`ticket_types.${index}.sales_ends_at`}
+                  label="Berlaku Sampai (Opsional)"
+                  hint="Kosongkan jika berlaku sampai event dimulai."
+                  error={errors.ticket_types?.[index]?.sales_ends_at?.message}
+                >
+                  <Input
+                    id={`ticket_types.${index}.sales_ends_at`}
+                    type="datetime-local"
+                    {...register(`ticket_types.${index}.sales_ends_at`)}
                   />
                 </FormField>
               </div>

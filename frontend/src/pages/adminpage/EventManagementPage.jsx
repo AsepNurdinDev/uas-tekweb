@@ -33,6 +33,7 @@ import {
   formatCurrency,
   formatDate,
   formatDateRange,
+  formatTicketSalePeriod,
   getTotalAvailableTickets,
 } from '@/utils/formatDate';
 
@@ -261,19 +262,23 @@ export default function EventManagementPage() {
                 <p className="whitespace-pre-line text-slate-600">{detailEvent.description}</p>
                 {detailEvent.ticket_types && detailEvent.ticket_types.length > 0 && (
                   <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-                    {detailEvent.ticket_types.map((tt) => (
-                      <div key={tt.id} className="flex items-center justify-between px-3 py-2">
-                        <div>
-                          <p className="font-medium text-slate-900">{tt.name}</p>
-                          <p className="text-xs text-slate-500">
-                            Terjual {tt.sold} / {tt.quota} (Sisa {tt.available})
-                          </p>
+                    {detailEvent.ticket_types.map((tt) => {
+                      const period = formatTicketSalePeriod(tt.sales_starts_at, tt.sales_ends_at);
+                      return (
+                        <div key={tt.id} className="flex items-center justify-between px-3 py-2">
+                          <div>
+                            <p className="font-medium text-slate-900">{tt.name}</p>
+                            <p className="text-xs text-slate-500">
+                              Terjual {tt.sold} / {tt.quota} (Sisa {tt.available})
+                            </p>
+                            {period && <p className="text-[11px] text-slate-500">{period}</p>}
+                          </div>
+                          <span className="font-semibold text-indigo-700">
+                            {formatCurrency(tt.price)}
+                          </span>
                         </div>
-                        <span className="font-semibold text-indigo-700">
-                          {formatCurrency(tt.price)}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>

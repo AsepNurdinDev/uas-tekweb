@@ -39,6 +39,10 @@ class EventResource extends JsonResource
                 'quota' => $t->quota,
                 'sold' => $t->sold,
                 'available' => $t->available,
+                'sales_starts_at' => $t->sales_starts_at?->toISOString(),
+                'sales_ends_at' => $t->sales_ends_at?->toISOString(),
+                'sale_status' => $t->saleStatus(),
+                'is_on_sale' => $t->isPurchasable(),
             ])),
             'created_at' => $this->created_at?->toISOString(),
         ];

@@ -20,7 +20,12 @@ import {
   DialogTitle,
 } from '@/components/common/ui';
 import { ApiError, eventApi, QUERY_KEYS, resolveStorageUrl } from '@/utils/api';
-import { formatCurrency, formatDate, formatDateRange } from '@/utils/formatDate';
+import {
+  formatCurrency,
+  formatDate,
+  formatDateRange,
+  formatTicketSalePeriod,
+} from '@/utils/formatDate';
 
 export default function MyEventsPage() {
   const [page, setPage] = useState(1);
@@ -224,19 +229,23 @@ export default function MyEventsPage() {
                 <p className="whitespace-pre-line text-slate-600">{selectedEvent.description}</p>
                 {selectedEvent.ticket_types && selectedEvent.ticket_types.length > 0 && (
                   <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-                    {selectedEvent.ticket_types.map((tt) => (
-                      <div key={tt.id} className="flex items-center justify-between px-3 py-2">
-                        <div>
-                          <p className="font-medium text-slate-900">{tt.name}</p>
-                          <p className="text-xs text-slate-500">
-                            Kuota: {tt.quota} • Terjual: {tt.sold}
-                          </p>
+                    {selectedEvent.ticket_types.map((tt) => {
+                      const period = formatTicketSalePeriod(tt.sales_starts_at, tt.sales_ends_at);
+                      return (
+                        <div key={tt.id} className="flex items-center justify-between px-3 py-2">
+                          <div>
+                            <p className="font-medium text-slate-900">{tt.name}</p>
+                            <p className="text-xs text-slate-500">
+                              Kuota: {tt.quota} • Terjual: {tt.sold}
+                            </p>
+                            {period && <p className="text-[11px] text-slate-500">{period}</p>}
+                          </div>
+                          <span className="font-semibold text-indigo-700">
+                            {formatCurrency(tt.price)}
+                          </span>
                         </div>
-                        <span className="font-semibold text-indigo-700">
-                          {formatCurrency(tt.price)}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>

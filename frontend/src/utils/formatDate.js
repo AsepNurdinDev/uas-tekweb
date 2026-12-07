@@ -64,9 +64,54 @@ export function toApiDateTime(localDateTime) {
   return format(date, 'yyyy-MM-dd HH:mm:ss');
 }
 
-export function getLowestTicketPrice(ticketTypes) {
+function parseTimeMs(value) {
+  if (!value) return null;
+  const parsed = parseISO(value);
+  if (isValid(parsed)) return parsed.getTime();
+  const fallback = new Date(value).getTime();
+  return Number.isNaN(fallback) ? null : fallback;
+}
+
+export function getTicketSaleState(ticketType, nowMs = Date.now()) {
+  const available = Math.max(0, ticketType?.available ?? (ticketType?.quota ?? 0) - (ticketType?.sold ?? 0));
+  const startMs = parseTimeMs(ticketType?.sales_starts_at);
+  const endMs = parseTimeMs(ticketType?.sales_ends_at);
+  const isBeforeSale = startMs !== null && nowMs < startMs;
+  const isAfterSale = endMs !== null && nowMs > endMs;
+  const isSoldOut = available <= 0;
+  const isPurchasable = !isSoldOut && !isBeforeSale && !isAfterSale;
+
+  let status = 'on_sale';
+  if (isAfterSale) status = 'expired';
+  else if (isSoldOut) status = 'sold_out';
+  else if (isBeforeSale) status = 'upcoming';
+
+  return {
+    available,
+    isSoldOut,
+    isBeforeSale,
+    isAfterSale,
+    isPurchasable,
+    status,
+  };
+}
+
+export function formatTicketSalePeriod(salesStartsAt, salesEndsAt) {
+  if (!salesStartsAt && !salesEndsAt) return null;
+  if (salesStartsAt && salesEndsAt) {
+    return `Berlaku: ${formatDateTime(salesStartsAt)} – ${formatDateTime(salesEndsAt)}`;
+  }
+  if (salesStartsAt) {
+    return `Dibuka mulai: ${formatDateTime(salesStartsAt)}`;
+  }
+  return `Berlaku s.d.: ${formatDateTime(salesEndsAt)}`;
+}
+
+export function getLowestTicketPrice(ticketTypes, nowMs = Date.now()) {
   if (!ticketTypes || ticketTypes.length === 0) return null;
-  return Math.min(...ticketTypes.map((t) => t.price));
+  const activeTypes = ticketTypes.filter((t) => getTicketSaleState(t, nowMs).isPurchasable);
+  const pool = activeTypes.length > 0 ? activeTypes : ticketTypes;
+  return Math.min(...pool.map((t) => t.price));
 }
 
 export function getTotalAvailableTickets(ticketTypes) {
@@ -74,12 +119,20 @@ export function getTotalAvailableTickets(ticketTypes) {
   return ticketTypes.reduce((sum, t) => sum + Math.max(0, t.available ?? t.quota - t.sold), 0);
 }
 
-export function isEventBookable(event) {
+export function getPurchasableTicketsCount(ticketTypes, nowMs = Date.now()) {
+  if (!ticketTypes || ticketTypes.length === 0) return 0;
+  return ticketTypes.reduce((sum, t) => {
+    const state = getTicketSaleState(t, nowMs);
+    return state.isPurchasable ? sum + state.available : sum;
+  }, 0);
+}
+
+export function isEventBookable(event, nowMs = Date.now()) {
   if (!event || event.status !== 'approved') return false;
   if (event.is_published === false) return false;
   const start = parseISO(event.starts_at);
-  if (isValid(start) && start.getTime() <= Date.now()) return false;
-  return getTotalAvailableTickets(event.ticket_types) > 0;
+  if (isValid(start) && start.getTime() <= nowMs) return false;
+  return getPurchasableTicketsCount(event.ticket_types, nowMs) > 0;
 }
 
 export function getInitials(name) {

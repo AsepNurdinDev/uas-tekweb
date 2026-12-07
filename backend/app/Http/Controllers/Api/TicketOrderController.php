@@ -26,9 +26,16 @@ class TicketOrderController extends Controller
             foreach ($d['items'] as $item) {
                 $type = TicketType::where('id', $item['ticket_type_id'])->where('event_id', $event->id)->lockForUpdate()->firstOrFail();
                 $qty = $item['quantity'];
+                if ($type->sales_starts_at && now()->lt($type->sales_starts_at)) {
+                    abort(422, 'Penjualan tiket '.$type->name.' belum dimulai.');
+                }
+                if ($type->sales_ends_at && now()->gt($type->sales_ends_at)) {
+                    abort(422, 'Masa penjualan tiket '.$type->name.' telah berakhir.');
+                }
                 if ($type->quota - $type->sold < $qty) {
                     abort(422, 'Kuota tiket '.$type->name.' tidak mencukupi.');
-                }$type->increment('sold', $qty);
+                }
+                $type->increment('sold', $qty);
                 $subtotal = $type->price * $qty;
                 $total += $subtotal;
                 $lines[] = [$type, $qty, $subtotal];

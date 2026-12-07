@@ -210,6 +210,12 @@ function buildEventFormData(payload, methodOverride) {
     if (tt.description) formData.append(`ticket_types[${idx}][description]`, tt.description);
     formData.append(`ticket_types[${idx}][price]`, String(tt.price));
     formData.append(`ticket_types[${idx}][quota]`, String(tt.quota));
+    if (tt.sales_starts_at) {
+      formData.append(`ticket_types[${idx}][sales_starts_at]`, toApiDateTime(tt.sales_starts_at));
+    }
+    if (tt.sales_ends_at) {
+      formData.append(`ticket_types[${idx}][sales_ends_at]`, toApiDateTime(tt.sales_ends_at));
+    }
   });
   return formData;
 }
@@ -309,6 +315,8 @@ export const eventApi = {
         description: t.description || null,
         price: t.price,
         quota: t.quota,
+        sales_starts_at: t.sales_starts_at ? toApiDateTime(t.sales_starts_at) : null,
+        sales_ends_at: t.sales_ends_at ? toApiDateTime(t.sales_ends_at) : null,
       })),
     });
     return data;

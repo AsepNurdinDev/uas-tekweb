@@ -224,3 +224,15 @@ export function TicketStatusBadge({ status }) {
   if (status === 'cancelled') return <Badge variant="danger">Dibatalkan</Badge>;
   return <Badge variant="neutral">{status}</Badge>;
 }
+
+const TICKET_SALE_STATUS_META = {
+  on_sale: { label: 'Tersedia', variant: 'success' },
+  upcoming: { label: 'Belum Dibuka', variant: 'info' },
+  sold_out: { label: 'Kuota Habis', variant: 'danger' },
+  expired: { label: 'Penjualan Berakhir', variant: 'neutral' },
+};
+
+export function TicketSaleStatusBadge({ status }) {
+  const meta = TICKET_SALE_STATUS_META[status] ?? { label: status, variant: 'neutral' };
+  return <Badge variant={meta.variant}>{meta.label}</Badge>;
+}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EventResource;
 use App\Models\Event;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -14,14 +15,63 @@ class EventController extends Controller
 {
     private function rules(): array
     {
-        return ['category_id' => 'required|exists:categories,id', 'title' => 'required|string|max:180', 'description' => 'required|string', 'poster' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120', 'venue_name' => 'required|string|max:180', 'address' => 'required|string|max:500', 'city' => 'required|string|max:100', 'starts_at' => 'required|date|after:now', 'ends_at' => 'required|date|after:starts_at', 'organizer_name' => 'required|string|max:150', 'organizer_contact' => 'nullable|string|max:100', 'ticket_types' => 'required|array|min:1', 'ticket_types.*.name' => 'required|string|max:100', 'ticket_types.*.description' => 'nullable|string', 'ticket_types.*.price' => 'required|integer|min:0', 'ticket_types.*.quota' => 'required|integer|min:1'];
+        return [
+            'category_id' => 'required|exists:categories,id',
+            'title' => 'required|string|max:180',
+            'description' => 'required|string',
+            'poster' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'venue_name' => 'required|string|max:180',
+            'address' => 'required|string|max:500',
+            'city' => 'required|string|max:100',
+            'starts_at' => 'required|date|after:now',
+            'ends_at' => 'required|date|after:starts_at',
+            'organizer_name' => 'required|string|max:150',
+            'organizer_contact' => 'nullable|string|max:100',
+            'ticket_types' => 'required|array|min:1',
+            'ticket_types.*.name' => 'required|string|max:100',
+            'ticket_types.*.description' => 'nullable|string',
+            'ticket_types.*.price' => 'required|integer|min:0',
+            'ticket_types.*.quota' => 'required|integer|min:1',
+            'ticket_types.*.sales_starts_at' => 'nullable|date',
+            'ticket_types.*.sales_ends_at' => 'nullable|date',
+        ];
+    }
+
+    private function validateTicketSalePeriods(array $types, $eventStartsAt, bool $indexed = true): void
+    {
+        $eventStart = $eventStartsAt ? Carbon::parse($eventStartsAt) : null;
+
+        foreach ($types as $idx => $type) {
+            $prefix = $indexed ? "ticket_types.{$idx}." : '';
+            $saleStart = ! empty($type['sales_starts_at']) ? Carbon::parse($type['sales_starts_at']) : null;
+            $saleEnd = ! empty($type['sales_ends_at']) ? Carbon::parse($type['sales_ends_at']) : null;
+
+            if ($saleStart && $saleEnd && $saleEnd->lte($saleStart)) {
+                throw ValidationException::withMessages([
+                    "{$prefix}sales_ends_at" => ['Waktu berakhir penjualan tiket harus setelah waktu mulai penjualan.'],
+                ]);
+            }
+
+            if ($saleStart && $eventStart && $saleStart->gt($eventStart)) {
+                throw ValidationException::withMessages([
+                    "{$prefix}sales_starts_at" => ['Waktu mulai penjualan tiket tidak boleh melewati waktu mulai event.'],
+                ]);
+            }
+
+            if ($saleEnd && $eventStart && $saleEnd->gt($eventStart)) {
+                throw ValidationException::withMessages([
+                    "{$prefix}sales_ends_at" => ['Masa berlaku penjualan tiket tidak boleh melewati waktu mulai event.'],
+                ]);
+            }
+        }
     }
 
     private function persist(Request $r, Event $event, bool $admin = false)
     {
         $d = $r->validate($this->rules());
-        $poster = $r->file('poster')?->store('event-posters', 'public');
         $types = $d['ticket_types'];
+        $this->validateTicketSalePeriods($types, $d['starts_at']);
+        $poster = $r->file('poster')?->store('event-posters', 'public');
         unset($d['ticket_types'],$d['poster']);
         $d['slug'] = Str::slug($d['title']).'-'.Str::lower(Str::random(6));
         if ($poster) {
@@ -90,8 +140,11 @@ class EventController extends Controller
             'ticket_types' => 'sometimes|array|min:1',
             'ticket_types.*.id' => 'nullable|integer',
         ]));
-        $poster = $r->file('poster')?->store('event-posters', 'public');
         $types = $d['ticket_types'] ?? null;
+        if ($types !== null) {
+            $this->validateTicketSalePeriods($types, $d['starts_at']);
+        }
+        $poster = $r->file('poster')?->store('event-posters', 'public');
         unset($d['ticket_types'], $d['poster']);
         if ($poster) {
             $d['poster_path'] = $poster;
@@ -126,6 +179,8 @@ class EventController extends Controller
                         'description' => $t['description'] ?? null,
                         'price' => $t['price'],
                         'quota' => $t['quota'],
+                        'sales_starts_at' => $t['sales_starts_at'] ?? null,
+                        'sales_ends_at' => $t['sales_ends_at'] ?? null,
                     ];
                     if ($ttId && $existing->has($ttId)) {
                         $tt = $existing->get($ttId);
