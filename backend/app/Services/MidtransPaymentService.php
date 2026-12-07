@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\Ticket;
 use App\Models\TicketType;
+use Composer\CaBundle\CaBundle;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Midtrans\Config;
@@ -20,6 +21,13 @@ class MidtransPaymentService
         Config::$isProduction = (bool) config('services.midtrans.is_production');
         Config::$isSanitized = true;
         Config::$is3ds = true;
+
+        if (class_exists(CaBundle::class)) {
+            Config::$curlOptions = [
+                CURLOPT_HTTPHEADER => ['X-Client-App: CommunityEvent'],
+                CURLOPT_CAINFO => CaBundle::getSystemCaRootBundlePath(),
+            ];
+        }
 
         if (config('services.midtrans.notification_url')) {
             Config::$overrideNotifUrl = config('services.midtrans.notification_url');
