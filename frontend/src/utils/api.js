@@ -426,3 +426,10 @@ export const adminApi = {
     return data;
   },
 };
+
+export const aiApi = {
+  async chat({ message, history = [] }) {
+    const { data } = await apiClient.post('/ai/chat', { message, history });
+    return data.data;
+  },
+};

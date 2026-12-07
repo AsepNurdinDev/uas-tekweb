@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CalendarPlus, Search } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AiChatWidget } from '@/components/common/AiChatWidget';
 import { CardGridSkeleton, EmptyState, ErrorState } from '@/components/common/Feedback';
 import { Pagination } from '@/components/common/PageElements';
 import { Button, Input } from '@/components/common/ui';
 import { EventCard } from '@/components/event/EventCard';
-import { categoryApi, eventApi, QUERY_KEYS } from '@/utils/api';
+import { aiApi, categoryApi, eventApi, QUERY_KEYS } from '@/utils/api';
 import { useAuth } from '@/utils/auth';
 import { cn } from '@/utils/formatDate';
 
@@ -198,6 +199,13 @@ export default function HomePage() {
           </Button>
         </section>
       )}
+
+      <AiChatWidget
+        onSendMessage={async (message, history) => {
+          const res = await aiApi.chat({ message, history });
+          return res.reply;
+        }}
+      />
     </div>
   );
 }

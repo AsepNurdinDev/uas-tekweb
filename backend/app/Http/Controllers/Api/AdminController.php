@@ -17,7 +17,7 @@ class AdminController extends Controller
 
     public function users(Request $r)
     {
-        $q = User::query()->when($r->filled('search'), fn ($q) => $q->where(fn ($x) => $x->where('name', 'like', '%'.$r->search.'%')->orWhere('email', 'like', '%'.$r->search.'%')))->when($r->filled('role'), fn ($q) => $q->where('role', $r->role))->latest();
+        $q = User::query()->when($r->filled('search'), fn($q) => $q->where(fn($x) => $x->where('name', 'like', '%' . $r->search . '%')->orWhere('email', 'like', '%' . $r->search . '%')))->when($r->filled('role'), fn($q) => $q->where('role', $r->role))->latest();
 
         return response()->json($q->paginate(20));
     }
@@ -27,7 +27,8 @@ class AdminController extends Controller
         $d = $r->validate(['role' => 'required|in:user,admin']);
         if ($user->id === $r->user()->id && $d['role'] !== 'admin') {
             return response()->json(['message' => 'Admin tidak dapat menurunkan role akun sendiri.'], 422);
-        }$user->update(['role' => $d['role']]);
+        }
+        $user->update(['role' => $d['role']]);
 
         return response()->json(['message' => 'Role pengguna diperbarui.', 'user' => $user]);
     }
