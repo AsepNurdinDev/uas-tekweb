@@ -47,13 +47,6 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^16.2.0",
     "tailwindcss": "^4.1.8",
-<<<<<<< HEAD
     "vite": "^6.3.5"
-=======
-    "typescript": "^5.8.3",
-    "typescript-eslint": "^8.33.1",
-    "vite": "^6.3.5",
-    "vitest": "^5.1.2"
->>>>>>> 792f4f0 (testing)
   }
 }

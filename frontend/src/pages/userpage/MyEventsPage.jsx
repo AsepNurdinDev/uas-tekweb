@@ -87,7 +87,10 @@ export default function MyEventsPage() {
         <div className="space-y-4">
           {events.map((event) => {
             const poster = resolveStorageUrl(event.poster_url ?? event.poster_path);
-            const canEdit = event.status === 'pending' || event.status === 'rejected';
+            const canEdit =
+              event.status === 'pending' ||
+              event.status === 'rejected' ||
+              event.status === 'approved';
             const canDelete = event.status === 'pending' || event.status === 'rejected';
 
             return (

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, CheckCircle2, Eye, Pencil, Search, Trash2 } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, Eye, Search, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/common/Feedback';
@@ -212,11 +212,6 @@ export default function EventManagementPage() {
                         onClick={() => setDetailEvent(ev)}
                       >
                         <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" asChild aria-label={`Edit ${ev.title}`}>
-                        <Link to={`/admin/events/${ev.id}/edit`}>
-                          <Pencil className="h-4 w-4" />
-                        </Link>
                       </Button>
                       <Button
                         variant="ghost"

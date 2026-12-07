@@ -39,13 +39,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/events', [EventController::class, 'adminStore']);
             Route::get('/events', [EventController::class, 'adminIndex']);
             Route::get('/events/{event}', [EventController::class, 'adminShow']);
-            Route::put('/events/{event}', [EventController::class, 'adminUpdate']);
             Route::delete('/events/{event}', [EventController::class, 'adminDestroy']);
             Route::post('/events/{event}/approve', [EventController::class, 'approve']);
             Route::post('/events/{event}/reject', [EventController::class, 'reject']);
-            Route::post('/events/{event}/ticket-types', [EventController::class, 'addTicketType']);
-            Route::put('/ticket-types/{ticketType}', [EventController::class, 'updateTicketType']);
-            Route::delete('/ticket-types/{ticketType}', [EventController::class, 'deleteTicketType']);
 
             Route::get('/categories', [CategoryController::class, 'adminIndex']);
             Route::apiResource('categories', CategoryController::class)->except(['index', 'show']);

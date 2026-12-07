@@ -19,6 +19,8 @@ import { resolveStorageUrl } from '@/utils/api';
 import { toDateTimeLocalInput } from '@/utils/formatDate';
 
 const ticketTypeSchema = z.object({
+  id: z.number().nullable().optional(),
+  sold: z.number().optional(),
   name: z
     .string()
     .trim()
@@ -95,12 +97,14 @@ export function EventSubmissionForm({
       ticket_types:
         initialEvent?.ticket_types && initialEvent.ticket_types.length > 0
           ? initialEvent.ticket_types.map((t) => ({
+              id: t.id ?? null,
+              sold: t.sold ?? 0,
               name: t.name,
               description: t.description ?? '',
               price: t.price,
               quota: t.quota,
             }))
-          : [{ name: 'Reguler', description: '', price: 0, quota: 50 }],
+          : [{ id: null, sold: 0, name: 'Reguler', description: '', price: 0, quota: 50 }],
     },
   });
 
@@ -112,6 +116,7 @@ export function EventSubmissionForm({
       poster: posterFile,
       organizer_contact: values.organizer_contact || null,
       ticket_types: values.ticket_types.map((tt) => ({
+        ...(tt.id ? { id: tt.id } : {}),
         name: tt.name,
         description: tt.description || null,
         price: Number(tt.price),
@@ -306,6 +311,7 @@ export function EventSubmissionForm({
                     type="button"
                     variant="ghost"
                     size="sm"
+                    disabled={(field.sold ?? 0) > 0}
                     onClick={() => remove(index)}
                     className="h-7 text-red-600 hover:bg-red-50 hover:text-red-700"
                   >

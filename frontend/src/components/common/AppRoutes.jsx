@@ -21,7 +21,6 @@ const AdminDashboardPage = lazy(() => import('@/pages/adminpage/DashboardPage'))
 const EventManagementPage = lazy(() => import('@/pages/adminpage/EventManagementPage'));
 const EventApprovalPage = lazy(() => import('@/pages/adminpage/EventApprovalPage'));
 const AdminCreateEventPage = lazy(() => import('@/pages/adminpage/CreateEventPage'));
-const AdminEditEventPage = lazy(() => import('@/pages/adminpage/EditEventPage'));
 const CategoryManagementPage = lazy(() => import('@/pages/adminpage/CategoryManagementPage'));
 const UserManagementPage = lazy(() => import('@/pages/adminpage/UserManagementPage'));
 const BookingManagementPage = lazy(() => import('@/pages/adminpage/BookingManagementPage'));
@@ -62,7 +61,6 @@ export function AppRoutes() {
             <Route index element={<AdminDashboardPage />} />
             <Route path="events" element={<EventManagementPage />} />
             <Route path="events/create" element={<AdminCreateEventPage />} />
-            <Route path="events/:id/edit" element={<AdminEditEventPage />} />
             <Route path="approvals" element={<EventApprovalPage />} />
             <Route path="categories" element={<CategoryManagementPage />} />
             <Route path="users" element={<UserManagementPage />} />

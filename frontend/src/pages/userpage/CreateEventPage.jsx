@@ -41,8 +41,9 @@ export default function CreateEventPage() {
   const updateMutation = useMutation({
     mutationFn: (payload) => eventApi.updateMyEvent(id, payload),
     onSuccess: (res) => {
-      toast.success(res.message || 'Pengajuan event diperbarui dan dikirim ulang.');
+      toast.success(res.message || 'Perubahan event dikirim dan menunggu persetujuan Admin.');
       queryClient.invalidateQueries({ queryKey: ['events', 'my'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'public'] });
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myEventDetail(id) });
       navigate('/user/my-events');
     },
@@ -68,7 +69,11 @@ export default function CreateEventPage() {
   }
 
   const existing = isEditMode ? eventQuery.data : null;
-  const canEdit = !existing || existing.status === 'pending' || existing.status === 'rejected';
+  const canEdit =
+    !existing ||
+    existing.status === 'pending' ||
+    existing.status === 'rejected' ||
+    existing.status === 'approved';
 
   return (
     <div>
@@ -114,6 +119,17 @@ export default function CreateEventPage() {
             <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
               <p className="font-semibold">Catatan Penolakan Admin:</p>
               <p className="mt-1">{existing.admin_note}</p>
+            </div>
+          )}
+
+          {existing?.status === 'approved' && (
+            <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <p className="font-semibold">Perhatian Sebelum Mengedit Event Terpublikasi</p>
+              <p className="mt-1">
+                Setelah perubahan disimpan, event ini akan berstatus{' '}
+                <strong>Menunggu Persetujuan</strong> dan ditarik sementara dari katalog publik
+                hingga disetujui kembali oleh Admin.
+              </p>
             </div>
           )}
 
