@@ -46,6 +46,7 @@ export const QUERY_KEYS = {
   adminDashboard: ['admin', 'dashboard'],
   adminSubmissions: (page) => ['admin', 'submissions', page],
   adminEvents: (params) => ['admin', 'events', params],
+  adminEventDetail: (id) => ['admin', 'events', 'detail', String(id)],
   adminUsers: (params) => ['admin', 'users', params],
   adminOrders: (params) => ['admin', 'orders', params],
   adminOrderDetail: (id) => ['admin', 'orders', 'detail', String(id)],
@@ -205,7 +206,6 @@ function buildEventFormData(payload, methodOverride) {
   if (payload.organizer_contact) formData.append('organizer_contact', payload.organizer_contact);
   if (payload.poster instanceof File) formData.append('poster', payload.poster);
   payload.ticket_types.forEach((tt, idx) => {
-    if (tt.id) formData.append(`ticket_types[${idx}][id]`, String(tt.id));
     formData.append(`ticket_types[${idx}][name]`, tt.name);
     if (tt.description) formData.append(`ticket_types[${idx}][description]`, tt.description);
     formData.append(`ticket_types[${idx}][price]`, String(tt.price));
@@ -310,7 +310,6 @@ export const eventApi = {
       organizer_name: payload.organizer_name,
       organizer_contact: payload.organizer_contact || null,
       ticket_types: payload.ticket_types.map((t) => ({
-        ...(t.id ? { id: t.id } : {}),
         name: t.name,
         description: t.description || null,
         price: t.price,
@@ -333,11 +332,51 @@ export const eventApi = {
     const { data } = await apiClient.get('/admin/events', { params: cleanParams(params) });
     return normalizePaginatedResponse(data);
   },
+  async getAdminEventById(id) {
+    const { data } = await apiClient.get(`/admin/events/${id}`);
+    return data.data;
+  },
   async createAdminEvent(payload) {
     const formData = buildEventFormData(payload);
     const { data } = await apiClient.post('/admin/events', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+    return data;
+  },
+  async updateAdminEvent(id, payload) {
+    if (payload.poster instanceof File) {
+      const formData = new FormData();
+      formData.append('_method', 'PUT');
+      if (payload.category_id !== undefined) formData.append('category_id', String(payload.category_id));
+      if (payload.title !== undefined) formData.append('title', payload.title);
+      if (payload.description !== undefined) formData.append('description', payload.description);
+      if (payload.venue_name !== undefined) formData.append('venue_name', payload.venue_name);
+      if (payload.address !== undefined) formData.append('address', payload.address);
+      if (payload.city !== undefined) formData.append('city', payload.city);
+      if (payload.starts_at !== undefined) formData.append('starts_at', toApiDateTime(payload.starts_at));
+      if (payload.ends_at !== undefined) formData.append('ends_at', toApiDateTime(payload.ends_at));
+      if (payload.organizer_name !== undefined) formData.append('organizer_name', payload.organizer_name);
+      if (payload.organizer_contact !== undefined && payload.organizer_contact !== null) {
+        formData.append('organizer_contact', payload.organizer_contact);
+      }
+      if (payload.is_published !== undefined) {
+        formData.append('is_published', payload.is_published ? '1' : '0');
+      }
+      if (payload.status !== undefined) formData.append('status', payload.status);
+      formData.append('poster', payload.poster);
+
+      const { data } = await apiClient.post(`/admin/events/${id}`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return data;
+    }
+
+    const body = { ...payload };
+    delete body.poster;
+    if (payload.starts_at) body.starts_at = toApiDateTime(payload.starts_at);
+    if (payload.ends_at) body.ends_at = toApiDateTime(payload.ends_at);
+
+    const { data } = await apiClient.put(`/admin/events/${id}`, body);
     return data;
   },
   async deleteAdminEvent(id) {
@@ -352,11 +391,27 @@ export const eventApi = {
     const { data } = await apiClient.post(`/admin/events/${id}/reject`, { reason });
     return data;
   },
+  async addTicketType(eventId, payload) {
+    const { data } = await apiClient.post(`/admin/events/${eventId}/ticket-types`, payload);
+    return data;
+  },
+  async updateTicketType(ticketTypeId, payload) {
+    const { data } = await apiClient.put(`/admin/ticket-types/${ticketTypeId}`, payload);
+    return data;
+  },
+  async deleteTicketType(ticketTypeId) {
+    const { data } = await apiClient.delete(`/admin/ticket-types/${ticketTypeId}`);
+    return data;
+  },
 };
 
 export const orderApi = {
   async createOrder(eventId, items) {
     const { data } = await apiClient.post(`/events/${eventId}/orders`, { items });
+    return data;
+  },
+  async createPayment(orderId) {
+    const { data } = await apiClient.post(`/my/orders/${orderId}/pay`);
     return data;
   },
   async getMyOrders(page = 1) {

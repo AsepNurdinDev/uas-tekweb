@@ -8,6 +8,8 @@ use App\Models\Event;
 use App\Models\Order;
 use App\Models\Ticket;
 use App\Models\TicketType;
+use App\Services\MidtransPaymentService;
+use Throwable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -47,7 +49,33 @@ class TicketOrderController extends Controller
 return $o;
         });
 
-        return response()->json(['message' => 'Pesanan dibuat. Silakan lakukan pembayaran dan unggah bukti transfer dalam 24 jam.', 'data' => new OrderResource($order->load('event', 'items'))], 201);
+        try {
+            $payment = app(MidtransPaymentService::class)->createPayment($order);
+        } catch (Throwable $e) {
+            report($e);
+            $this->releaseQuota($order, 'cancelled');
+
+            return response()->json(['message' => 'Pesanan berhasil dibuat, tetapi pembayaran Midtrans gagal disiapkan. Silakan coba kembali.'], 502);
+        }
+
+        return response()->json([
+            'message' => 'Pesanan berhasil dibuat. Silakan lanjutkan pembayaran melalui Midtrans.',
+            'data' => new OrderResource($order->fresh()->load('event', 'items')),
+            'payment' => $payment,
+        ], 201);
+    }
+
+    public function payOwn(Request $r, Order $order)
+    {
+        abort_unless($order->user_id === $r->user()->id, 404);
+
+        try {
+            $payment = app(MidtransPaymentService::class)->createPayment($order);
+        } catch (Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['message' => 'Halaman pembayaran siap.', 'payment' => $payment]);
     }
 
     public function myOrders(Request $r)

@@ -66,6 +66,27 @@ class EventController extends Controller
         }
     }
 
+    private function generateUniqueSlug(string $title, ?int $ignoreEventId = null): string
+    {
+        $base = Str::slug($title);
+        if ($base === '') {
+            $base = 'event';
+        }
+        $slug = $base;
+        $counter = 2;
+
+        while (
+            Event::where('slug', $slug)
+                ->when($ignoreEventId, fn ($q) => $q->where('id', '!=', $ignoreEventId))
+                ->exists()
+        ) {
+            $slug = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $slug;
+    }
+
     private function persist(Request $r, Event $event, bool $admin = false)
     {
         $d = $r->validate($this->rules());
@@ -73,7 +94,7 @@ class EventController extends Controller
         $this->validateTicketSalePeriods($types, $d['starts_at']);
         $poster = $r->file('poster')?->store('event-posters', 'public');
         unset($d['ticket_types'],$d['poster']);
-        $d['slug'] = Str::slug($d['title']).'-'.Str::lower(Str::random(6));
+        $d['slug'] = $this->generateUniqueSlug($d['title']);
         if ($poster) {
             $d['poster_path'] = $poster;
         }if (! $admin) {
@@ -149,6 +170,7 @@ class EventController extends Controller
         if ($poster) {
             $d['poster_path'] = $poster;
         }
+        $d['slug'] = $this->generateUniqueSlug($d['title'], $event->id);
         $d['status'] = 'pending';
         $d['is_published'] = false;
         $d['admin_note'] = null;

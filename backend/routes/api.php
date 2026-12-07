@@ -5,12 +5,14 @@ use App\Http\Controllers\Api\AiChatController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\MidtransNotificationController;
 use App\Http\Controllers\Api\TicketOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/payments/midtrans/notification', MidtransNotificationController::class);
 
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/events', [EventController::class, 'index']);
@@ -31,6 +33,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/events/{event}/orders', [TicketOrderController::class, 'store']);
         Route::get('/my/orders', [TicketOrderController::class, 'myOrders']);
         Route::get('/my/orders/{order}', [TicketOrderController::class, 'showOwn']);
+        Route::post('/my/orders/{order}/pay', [TicketOrderController::class, 'payOwn']);
         Route::post('/my/orders/{order}/payment-proof', [TicketOrderController::class, 'uploadProof']);
         Route::post('/my/orders/{order}/cancel', [TicketOrderController::class, 'cancelOwn']);
         Route::get('/my/tickets', [TicketOrderController::class, 'myTickets']);
@@ -41,9 +44,13 @@ Route::prefix('v1')->group(function () {
             Route::post('/events', [EventController::class, 'adminStore']);
             Route::get('/events', [EventController::class, 'adminIndex']);
             Route::get('/events/{event}', [EventController::class, 'adminShow']);
+            Route::put('/events/{event}', [EventController::class, 'adminUpdate']);
             Route::delete('/events/{event}', [EventController::class, 'adminDestroy']);
             Route::post('/events/{event}/approve', [EventController::class, 'approve']);
             Route::post('/events/{event}/reject', [EventController::class, 'reject']);
+            Route::post('/events/{event}/ticket-types', [EventController::class, 'addTicketType']);
+            Route::put('/ticket-types/{ticketType}', [EventController::class, 'updateTicketType']);
+            Route::delete('/ticket-types/{ticketType}', [EventController::class, 'deleteTicketType']);
 
             Route::get('/categories', [CategoryController::class, 'adminIndex']);
             Route::apiResource('categories', CategoryController::class)->except(['index', 'show']);
