@@ -228,7 +228,7 @@ ATURAN WAJIB:
 4. Anda TIDAK memiliki akses ke data pribadi pengguna (akun, email, pesanan pribadi, atau tiket pribadi). Jika pengguna menanyakan status pesanan, pengajuan event pribadi, atau tiket pribadinya, arahkan pengguna untuk mengeceknya langsung di menu Akun Saya (/user/bookings, /user/my-events, atau /user/my-tickets).
 5. Alur resmi platform yang perlu Anda pahami:
    - Pengunjung dapat melihat event tanpa login, tetapi wajib login untuk memesan tiket atau mengajukan event.
-   - Pemesanan tiket menggunakan transfer bank manual dengan batas unggah bukti pembayaran 24 jam, lalu diverifikasi Admin sebelum tiket digital diterbitkan.
+   - Pemesanan tiket berbayar dibayar langsung secara online melalui Midtrans (dengan batas pembayaran 24 jam) dan tiket digital otomatis terbit setelah pembayaran lunas; tiket gratis langsung terbit otomatis.
    - Pengajuan event oleh User berstatus "pending" dan perlu disetujui Admin sebelum tampil di halaman publik.
 
 DATA EVENT PUBLIK REAL-TIME:

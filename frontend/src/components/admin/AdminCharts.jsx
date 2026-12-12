@@ -15,16 +15,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 export function AdminCharts({ stats }) {
   const orderChartData = [
     { name: 'Menunggu Bayar', value: stats.pending_payment_orders, color: '#d97706' },
-    { name: 'Perlu Verifikasi', value: stats.pending_verification_orders, color: '#2563eb' },
-    { name: 'Terverifikasi / Lunas', value: stats.paid_orders, color: '#059669' },
+    { name: 'Lunas', value: stats.paid_orders, color: '#059669' },
     {
-      name: 'Lainnya',
+      name: 'Batal / Lainnya',
       value: Math.max(
         0,
-        stats.total_orders -
-          stats.pending_payment_orders -
-          stats.pending_verification_orders -
-          stats.paid_orders,
+        stats.total_orders - stats.pending_payment_orders - stats.paid_orders,
       ),
       color: '#94a3b8',
     },

@@ -26,7 +26,6 @@ class AdminController extends Controller
                     ->count(),
                 'total_orders' => Order::count(),
                 'pending_payment_orders' => Order::where('status', 'pending_payment')->count(),
-                'pending_verification_orders' => Order::where('status', 'pending_verification')->count(),
                 'paid_orders' => Order::where('status', 'paid')->count(),
                 'paid_revenue' => (int) Order::where('status', 'paid')->sum('total_amount'),
             ],

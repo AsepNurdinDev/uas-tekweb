@@ -113,7 +113,7 @@ export default function ProfilePage() {
             </div>
             <p className="text-xs text-slate-500">
               Admin memiliki akses penuh untuk moderasi pengajuan event, CRUD event & kategori,
-              manajemen pengguna, dan verifikasi pembayaran tiket.
+              manajemen pengguna, dan pemantauan pesanan tiket.
             </p>
           </CardContent>
         </Card>

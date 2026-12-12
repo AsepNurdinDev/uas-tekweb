@@ -6,7 +6,6 @@ import { AuthProvider, UiProvider } from '@/components/common/AuthContext';
 import { ErrorBoundary } from '@/components/common/Feedback';
 import { SessionSynchronizer } from '@/components/common/RouteGuards';
 import { queryClient } from '@/utils/api';
-import './App.css';
 
 export function App() {
   return (

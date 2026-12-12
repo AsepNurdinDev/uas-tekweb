@@ -40,14 +40,14 @@ export default function DashboardPage() {
     <div className="space-y-8">
       <PageHeader
         title="Dashboard Admin"
-        description="Ringkasan real-time seluruh event, moderasi pengajuan, pengguna, dan verifikasi pembayaran."
+        description="Ringkasan real-time seluruh event, moderasi pengajuan, pengguna, dan transaksi pesanan tiket."
         actions={
           <>
             <Button variant="outline" asChild>
               <Link to="/admin/approvals">Moderasi Event</Link>
             </Button>
             <Button asChild>
-              <Link to="/admin/payments">Verifikasi Pembayaran</Link>
+              <Link to="/admin/bookings">Kelola Pesanan</Link>
             </Button>
           </>
         }
@@ -95,9 +95,9 @@ export default function DashboardPage() {
               tone="slate"
             />
             <StatCard
-              title="Perlu Verifikasi Bayar"
-              value={stats.pending_verification_orders}
-              subtitle={`${stats.pending_payment_orders} belum upload bukti`}
+              title="Menunggu Pembayaran"
+              value={stats.pending_payment_orders}
+              subtitle="Belum dibayar di Midtrans"
               icon={<Clock className="h-5 w-5" />}
               tone="amber"
             />
@@ -115,50 +115,25 @@ export default function DashboardPage() {
             />
           </div>
 
-          {(stats.pending_event_submissions > 0 || stats.pending_verification_orders > 0) && (
-            <div className="grid gap-4 md:grid-cols-2">
-              {stats.pending_event_submissions > 0 && (
-                <Card className="border-amber-200 bg-amber-50/50">
-                  <CardContent className="flex items-center justify-between gap-4 p-5">
-                    <div>
-                      <p className="text-sm font-semibold text-amber-900">
-                        {stats.pending_event_submissions} Pengajuan Event Menunggu Review
-                      </p>
-                      <p className="text-xs text-amber-800">
-                        Tinjau pengajuan komunitas untuk menyetujui atau menolak publikasi.
-                      </p>
-                    </div>
-                    <Button size="sm" variant="outline" asChild>
-                      <Link to="/admin/approvals">
-                        Tinjau
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </Button>
-                  </CardContent>
-                </Card>
-              )}
-
-              {stats.pending_verification_orders > 0 && (
-                <Card className="border-blue-200 bg-blue-50/50">
-                  <CardContent className="flex items-center justify-between gap-4 p-5">
-                    <div>
-                      <p className="text-sm font-semibold text-blue-900">
-                        {stats.pending_verification_orders} Bukti Pembayaran Perlu Diverifikasi
-                      </p>
-                      <p className="text-xs text-blue-800">
-                        Konfirmasi transfer manual agar tiket digital segera diterbitkan.
-                      </p>
-                    </div>
-                    <Button size="sm" asChild>
-                      <Link to="/admin/payments">
-                        Verifikasi
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </Button>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
+          {stats.pending_event_submissions > 0 && (
+            <Card className="border-amber-200 bg-amber-50/50">
+              <CardContent className="flex items-center justify-between gap-4 p-5">
+                <div>
+                  <p className="text-sm font-semibold text-amber-900">
+                    {stats.pending_event_submissions} Pengajuan Event Menunggu Review
+                  </p>
+                  <p className="text-xs text-amber-800">
+                    Tinjau pengajuan komunitas untuk menyetujui atau menolak publikasi.
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" asChild>
+                  <Link to="/admin/approvals">
+                    Tinjau
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
           )}
 
           <AdminCharts stats={stats} />

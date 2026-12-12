@@ -25,7 +25,7 @@ export default function MyTicketsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Tiket Digital Saya"
-        description="Akses seluruh tiket resmi yang diterbitkan setelah verifikasi pembayaran."
+        description="Akses seluruh tiket resmi yang diterbitkan secara otomatis setelah pembayaran berhasil."
         actions={
           tickets.length > 0 ? (
             <Button variant="outline" onClick={() => window.print()} className="no-print">
@@ -47,7 +47,7 @@ export default function MyTicketsPage() {
         <EmptyState
           icon={<TicketIcon className="h-6 w-6" />}
           title="Belum ada tiket digital"
-          description="Tiket akan otomatis diterbitkan setelah Admin memverifikasi bukti pembayaran pesanan Anda."
+          description="Tiket akan otomatis diterbitkan setelah pembayaran pesanan Anda berhasil diproses melalui Midtrans."
           action={
             <div className="flex gap-2">
               <Button variant="outline" asChild>

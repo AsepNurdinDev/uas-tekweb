@@ -34,7 +34,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/my/orders', [TicketOrderController::class, 'myOrders']);
         Route::get('/my/orders/{order}', [TicketOrderController::class, 'showOwn']);
         Route::post('/my/orders/{order}/pay', [TicketOrderController::class, 'payOwn']);
-        Route::post('/my/orders/{order}/payment-proof', [TicketOrderController::class, 'uploadProof']);
+        Route::post('/my/orders/{order}/sync-status', [TicketOrderController::class, 'syncStatus']);
         Route::post('/my/orders/{order}/cancel', [TicketOrderController::class, 'cancelOwn']);
         Route::get('/my/tickets', [TicketOrderController::class, 'myTickets']);
 
@@ -58,8 +58,6 @@ Route::prefix('v1')->group(function () {
             Route::patch('/users/{user}/role', [AdminController::class, 'updateUserRole']);
             Route::get('/orders', [TicketOrderController::class, 'adminIndex']);
             Route::get('/orders/{order}', [TicketOrderController::class, 'adminShow']);
-            Route::post('/orders/{order}/verify', [TicketOrderController::class, 'verifyPayment']);
-            Route::post('/orders/{order}/reject-payment', [TicketOrderController::class, 'rejectPayment']);
         });
     });
 });

@@ -15,6 +15,10 @@
     @apply bg-slate-50 text-slate-900;
   }
 
+  #root {
+    min-height: 100vh;
+  }
+
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {
     cursor: pointer;

@@ -1,17 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Eye, ReceiptText, Search, XCircle } from 'lucide-react';
-import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
-import { z } from 'zod';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Eye, ReceiptText, Search, Ticket } from 'lucide-react';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/common/Feedback';
-import { FormField } from '@/components/common/FormFields';
 import {
-  ConfirmDialog,
   OrderStatusBadge,
   PageHeader,
   Pagination,
+  TicketStatusBadge,
 } from '@/components/common/PageElements';
 import {
   Badge,
@@ -20,7 +15,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   Input,
@@ -31,68 +25,23 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Textarea,
 } from '@/components/common/ui';
-import { ApiError, orderApi, QUERY_KEYS, resolveStorageUrl } from '@/utils/api';
+import { formatPaymentMethod, orderApi, QUERY_KEYS } from '@/utils/api';
 import { formatCurrency, formatDateTime } from '@/utils/formatDate';
 
-const rejectPaymentSchema = z.object({
-  reason: z.string().trim().min(5, 'Alasan penolakan minimal 5 karakter.').max(1000),
-});
-
 export default function BookingManagementPage({
-  defaultStatus = '',
   title = 'Manajemen Pesanan',
-  description = 'Pantau seluruh transaksi tiket dan verifikasi bukti transfer bank manual.',
+  description = 'Pantau seluruh transaksi pemesanan tiket dan status pembayaran Midtrans secara otomatis.',
 }) {
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState(defaultStatus);
+  const [status, setStatus] = useState('');
   const [bookingSearch, setBookingSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
-  const [verifyTarget, setVerifyTarget] = useState(null);
-  const [rejectTarget, setRejectTarget] = useState(null);
-  const queryClient = useQueryClient();
-
-  useEffect(() => {
-    setStatus(defaultStatus);
-    setPage(1);
-  }, [defaultStatus]);
 
   const ordersQuery = useQuery({
     queryKey: QUERY_KEYS.adminOrders({ status, page }),
     queryFn: () => orderApi.getAdminOrders({ status, page }),
     placeholderData: (prev) => prev,
-  });
-
-  const verifyMutation = useMutation({
-    mutationFn: (orderId) => orderApi.verifyPayment(orderId),
-    onSuccess: (res) => {
-      toast.success(res.message || 'Pembayaran diverifikasi dan tiket diterbitkan.');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminDashboard });
-      setVerifyTarget(null);
-    },
-    onError: (err) => {
-      toast.error(err instanceof ApiError ? err.message : 'Gagal memverifikasi pembayaran.');
-    },
-  });
-
-  const rejectMutation = useMutation({
-    mutationFn: ({ orderId, reason }) => orderApi.rejectPayment(orderId, reason),
-    onSuccess: (res) => {
-      toast.success(res.message || 'Pembayaran ditolak dan kuota dikembalikan.');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminDashboard });
-      setRejectTarget(null);
-    },
-    onError: (err) => {
-      toast.error(err instanceof ApiError ? err.message : 'Gagal menolak pembayaran.');
-    },
-  });
-
-  const rejectForm = useForm({
-    resolver: zodResolver(rejectPaymentSchema),
-    defaultValues: { reason: '' },
   });
 
   const filteredOrders = useMemo(() => {
@@ -106,11 +55,6 @@ export default function BookingManagementPage({
         (order.user?.name ?? '').toLowerCase().includes(q),
     );
   }, [ordersQuery.data?.data, bookingSearch]);
-
-  const openReject = (order) => {
-    rejectForm.reset({ reason: '' });
-    setRejectTarget(order);
-  };
 
   return (
     <div className="space-y-6">
@@ -138,12 +82,11 @@ export default function BookingManagementPage({
             }}
           >
             <option value="">Semua Status</option>
-            <option value="pending_verification">Menunggu Verifikasi</option>
             <option value="pending_payment">Menunggu Pembayaran</option>
-            <option value="paid">Lunas / Terverifikasi</option>
-            <option value="rejected">Ditolak</option>
+            <option value="paid">Lunas</option>
             <option value="cancelled">Dibatalkan</option>
             <option value="expired">Kedaluwarsa</option>
+            <option value="refunded">Dana Dikembalikan</option>
           </Select>
         </div>
       </div>
@@ -156,11 +99,7 @@ export default function BookingManagementPage({
         <EmptyState
           icon={<ReceiptText className="h-6 w-6" />}
           title="Tidak ada pesanan ditemukan"
-          description={
-            status === 'pending_verification'
-              ? 'Semua bukti pembayaran yang masuk telah diverifikasi.'
-              : 'Belum ada pesanan yang cocok dengan filter saat ini.'
-          }
+          description="Belum ada pesanan yang cocok dengan filter saat ini."
         />
       ) : (
         <Card className="overflow-hidden">
@@ -170,7 +109,7 @@ export default function BookingManagementPage({
                 <TableHead>Kode Booking</TableHead>
                 <TableHead>Pembeli & Event</TableHead>
                 <TableHead>Total</TableHead>
-                <TableHead>Bukti Bayar</TableHead>
+                <TableHead>Metode Bayar</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
@@ -195,42 +134,16 @@ export default function BookingManagementPage({
                     {formatCurrency(order.total_amount)}
                   </TableCell>
                   <TableCell>
-                    {order.payment_proof_url ? (
-                      <Badge variant="outline">Ada Bukti</Badge>
-                    ) : (
-                      <span className="text-xs text-slate-400">Belum ada</span>
-                    )}
+                    <Badge variant="outline">{formatPaymentMethod(order)}</Badge>
                   </TableCell>
                   <TableCell>
                     <OrderStatusBadge status={order.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="inline-flex items-center gap-1.5">
-                      <Button variant="outline" size="sm" onClick={() => setSelectedOrder(order)}>
-                        <Eye className="h-3.5 w-3.5" />
-                        Periksa
-                      </Button>
-                      {order.status === 'pending_verification' && (
-                        <>
-                          <Button
-                            variant="success"
-                            size="sm"
-                            onClick={() => setVerifyTarget(order)}
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Setujui
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => openReject(order)}
-                          >
-                            <XCircle className="h-3.5 w-3.5" />
-                            Tolak
-                          </Button>
-                        </>
-                      )}
-                    </div>
+                    <Button variant="outline" size="sm" onClick={() => setSelectedOrder(order)}>
+                      <Eye className="h-3.5 w-3.5" />
+                      Detail
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -265,6 +178,43 @@ export default function BookingManagementPage({
               </DialogHeader>
 
               <div className="space-y-4 text-sm">
+                <div className="grid gap-3 rounded-lg bg-slate-50 p-3.5 text-xs sm:grid-cols-2">
+                  <div>
+                    <p className="text-slate-500">Metode Pembayaran</p>
+                    <p className="mt-0.5 font-semibold text-slate-900">
+                      {formatPaymentMethod(selectedOrder)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Gateway</p>
+                    <p className="mt-0.5 font-semibold uppercase text-slate-900">
+                      {selectedOrder.payment_gateway || '-'}
+                    </p>
+                  </div>
+                  {selectedOrder.payment_transaction_id && (
+                    <div className="sm:col-span-2">
+                      <p className="text-slate-500">ID Transaksi Midtrans</p>
+                      <p className="mt-0.5 font-mono font-medium text-slate-900">
+                        {selectedOrder.payment_transaction_id}
+                      </p>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-slate-500">Batas Pembayaran</p>
+                    <p className="mt-0.5 font-medium text-slate-700">
+                      {formatDateTime(selectedOrder.expires_at)}
+                    </p>
+                  </div>
+                  {selectedOrder.paid_at && (
+                    <div>
+                      <p className="text-slate-500">Waktu Lunas</p>
+                      <p className="mt-0.5 font-medium text-emerald-700">
+                        {formatDateTime(selectedOrder.paid_at)}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
                 <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
                   {(selectedOrder.items ?? []).map((item) => (
                     <div key={item.id} className="flex items-center justify-between px-3.5 py-2.5">
@@ -285,126 +235,30 @@ export default function BookingManagementPage({
                   </div>
                 </div>
 
-                {selectedOrder.payment_proof_url ? (
+                {selectedOrder.tickets && selectedOrder.tickets.length > 0 && (
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Bukti Transfer Bank
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <Ticket className="h-3.5 w-3.5 text-indigo-600" />
+                      Tiket Terbit ({selectedOrder.tickets.length})
                     </p>
-                    <a
-                      href={resolveStorageUrl(selectedOrder.payment_proof_url)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
-                    >
-                      <img
-                        src={resolveStorageUrl(selectedOrder.payment_proof_url)}
-                        alt={`Bukti bayar ${selectedOrder.order_code}`}
-                        className="max-h-72 w-full object-contain"
-                      />
-                    </a>
-                    {selectedOrder.payment_note && (
-                      <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
-                        <strong>Catatan Pembeli:</strong> {selectedOrder.payment_note}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">
-                    Pembeli belum mengunggah bukti pembayaran.
-                  </div>
-                )}
-
-                {selectedOrder.admin_note && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                    <strong>Catatan Penolakan Admin:</strong> {selectedOrder.admin_note}
+                    <div className="space-y-1.5">
+                      {selectedOrder.tickets.map((ticket) => (
+                        <div
+                          key={ticket.id}
+                          className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+                        >
+                          <span className="font-mono text-xs font-semibold text-slate-900">
+                            {ticket.ticket_code}
+                          </span>
+                          <TicketStatusBadge status={ticket.status} />
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
-
-              {selectedOrder.status === 'pending_verification' && (
-                <DialogFooter>
-                  <Button
-                    variant="destructive"
-                    onClick={() => {
-                      const target = selectedOrder;
-                      setSelectedOrder(null);
-                      openReject(target);
-                    }}
-                  >
-                    Tolak Pembayaran
-                  </Button>
-                  <Button
-                    variant="success"
-                    onClick={() => {
-                      const target = selectedOrder;
-                      setSelectedOrder(null);
-                      setVerifyTarget(target);
-                    }}
-                  >
-                    Verifikasi & Terbitkan Tiket
-                  </Button>
-                </DialogFooter>
-              )}
             </>
           )}
-        </DialogContent>
-      </Dialog>
-
-      <ConfirmDialog
-        open={Boolean(verifyTarget)}
-        onOpenChange={(open) => !open && setVerifyTarget(null)}
-        title="Konfirmasi Verifikasi Pembayaran"
-        description={`Setujui pembayaran sebesar ${verifyTarget ? formatCurrency(verifyTarget.total_amount) : ''} untuk pesanan ${verifyTarget?.order_code ?? ''}? Tiket digital akan langsung diterbitkan.`}
-        confirmLabel="Ya, Verifikasi Pembayaran"
-        variant="success"
-        isLoading={verifyMutation.isPending}
-        onConfirm={() => verifyTarget && verifyMutation.mutate(verifyTarget.id)}
-      />
-
-      <Dialog open={Boolean(rejectTarget)} onOpenChange={(open) => !open && setRejectTarget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Tolak Pembayaran</DialogTitle>
-            <DialogDescription>
-              Masukkan alasan penolakan untuk pesanan {rejectTarget?.order_code ?? ''}. Kuota tiket
-              akan otomatis dikembalikan.
-            </DialogDescription>
-          </DialogHeader>
-          <form
-            onSubmit={rejectForm.handleSubmit(
-              (values) =>
-                rejectTarget &&
-                rejectMutation.mutate({ orderId: rejectTarget.id, reason: values.reason }),
-            )}
-            className="space-y-4"
-          >
-            <FormField
-              id="reject-payment-reason"
-              label="Alasan Penolakan"
-              required
-              error={rejectForm.formState.errors.reason?.message}
-            >
-              <Textarea
-                id="reject-payment-reason"
-                rows={4}
-                placeholder="Contoh: Nominal transfer tidak sesuai atau gambar bukti transfer buram..."
-                {...rejectForm.register('reason')}
-              />
-            </FormField>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setRejectTarget(null)}
-                disabled={rejectMutation.isPending}
-              >
-                Batal
-              </Button>
-              <Button type="submit" variant="destructive" isLoading={rejectMutation.isPending}>
-                Tolak Pembayaran
-              </Button>
-            </DialogFooter>
-          </form>
         </DialogContent>
       </Dialog>
     </div>

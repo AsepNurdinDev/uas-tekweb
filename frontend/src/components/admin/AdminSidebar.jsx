@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
-  CheckCircle2,
   ClipboardCheck,
   FolderKanban,
   LayoutDashboard,
@@ -25,7 +24,6 @@ const adminNavItems = [
   { label: 'Kategori', to: '/admin/categories', icon: FolderKanban, end: true },
   { label: 'Pengguna', to: '/admin/users', icon: Users, end: true },
   { label: 'Semua Pesanan', to: '/admin/bookings', icon: ReceiptText, end: true },
-  { label: 'Verifikasi Bayar', to: '/admin/payments', icon: CheckCircle2, end: true },
   { label: 'Profil Admin', to: '/admin/profile', icon: User, end: true },
 ];
 

@@ -15,11 +15,9 @@ class OrderResource extends JsonResource
             'status' => $this->status,
             'payment_gateway' => $this->payment_gateway,
             'payment_type' => $this->payment_type,
+            'payment_transaction_id' => $this->payment_transaction_id,
             'payment_redirect_url' => $this->snap_redirect_url,
             'total_amount' => $this->total_amount,
-            'payment_proof_url' => $this->payment_proof_path ? url('storage/'.$this->payment_proof_path) : null,
-            'payment_note' => $this->payment_note,
-            'admin_note' => $this->admin_note,
             'paid_at' => $this->paid_at?->toISOString(),
             'expires_at' => $this->expires_at?->toISOString(),
             'user' => $this->whenLoaded('user', fn () => [

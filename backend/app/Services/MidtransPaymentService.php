@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Midtrans\Config;
 use Midtrans\Snap;
+use Midtrans\Transaction;
 use RuntimeException;
 
 class MidtransPaymentService
@@ -97,6 +98,28 @@ class MidtransPaymentService
         ];
     }
 
+    public function syncOrderStatus(Order $order): Order
+    {
+        if ($order->status !== 'pending_payment') {
+            return $order->load('event', 'items', 'tickets');
+        }
+
+        $this->configure();
+
+        $remote = (array) Transaction::status($order->order_code);
+
+        $this->applyGatewayStatus(
+            $order->order_code,
+            (string) ($remote['transaction_status'] ?? ''),
+            (string) ($remote['fraud_status'] ?? ''),
+            $remote['transaction_id'] ?? null,
+            $remote['payment_type'] ?? null,
+            isset($remote['gross_amount']) ? (string) $remote['gross_amount'] : null,
+        );
+
+        return $order->fresh()->load('event', 'items', 'tickets');
+    }
+
     public function handleNotification(array $payload): void
     {
         $serverKey = (string) config('services.midtrans.server_key');
@@ -114,30 +137,59 @@ class MidtransPaymentService
             throw new RuntimeException('Signature notifikasi Midtrans tidak valid.');
         }
 
-        DB::transaction(function () use ($payload, $orderCode, $grossAmount) {
+        $this->applyGatewayStatus(
+            $orderCode,
+            (string) ($payload['transaction_status'] ?? ''),
+            (string) ($payload['fraud_status'] ?? ''),
+            $payload['transaction_id'] ?? null,
+            $payload['payment_type'] ?? null,
+            $grossAmount,
+        );
+    }
+
+    public function completeFreeOrder(Order $order): Order
+    {
+        DB::transaction(function () use ($order) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $locked->update([
+                'payment_gateway' => 'free',
+                'payment_type' => 'free',
+            ]);
+            $this->markAsPaid($locked);
+        });
+
+        return $order->fresh()->load('event', 'items', 'tickets');
+    }
+
+    private function applyGatewayStatus(
+        string $orderCode,
+        string $status,
+        string $fraud,
+        ?string $transactionId,
+        ?string $paymentType,
+        ?string $grossAmount,
+    ): void {
+        DB::transaction(function () use ($orderCode, $status, $fraud, $transactionId, $paymentType, $grossAmount) {
             $order = Order::where('order_code', $orderCode)->lockForUpdate()->firstOrFail();
 
-            if ((int) round((float) $grossAmount) !== (int) $order->total_amount) {
+            if ($grossAmount !== null && (int) round((float) $grossAmount) !== (int) $order->total_amount) {
                 throw new RuntimeException('Nominal notifikasi tidak sesuai dengan pesanan.');
             }
 
-            $status = (string) ($payload['transaction_status'] ?? '');
-            $fraud = (string) ($payload['fraud_status'] ?? '');
-            $transactionId = $payload['transaction_id'] ?? null;
-            $paymentType = $payload['payment_type'] ?? null;
-
             $order->update([
-                'payment_transaction_id' => $transactionId,
-                'payment_type' => $paymentType,
+                'payment_transaction_id' => $transactionId ?? $order->payment_transaction_id,
+                'payment_type' => $paymentType ?? $order->payment_type,
             ]);
 
             if ($status === 'settlement' || ($status === 'capture' && $fraud === 'accept')) {
                 $this->markAsPaid($order);
+
                 return;
             }
 
             if (in_array($status, ['expire', 'cancel', 'deny'], true)) {
                 $this->releaseOrderQuota($order, $status === 'expire' ? 'expired' : 'cancelled');
+
                 return;
             }
 
@@ -153,7 +205,7 @@ class MidtransPaymentService
             return;
         }
 
-        if (! in_array($order->status, ['pending_payment', 'pending_verification'], true)) {
+        if ($order->status !== 'pending_payment') {
             return;
         }
 
@@ -183,7 +235,7 @@ class MidtransPaymentService
 
     private function releaseOrderQuota(Order $order, string $newStatus): void
     {
-        if (! in_array($order->status, ['pending_payment', 'pending_verification'], true)) {
+        if ($order->status !== 'pending_payment') {
             return;
         }
 

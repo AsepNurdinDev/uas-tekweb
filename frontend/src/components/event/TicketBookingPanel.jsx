@@ -358,7 +358,9 @@ export function TicketBookingPanel({ event }) {
             <div className="flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
               <p>
-                Setelah pesanan dibuat, Anda akan diarahkan ke halaman pembayaran Midtrans. Kuota tiket diamankan selama batas waktu pembayaran.
+                {totalAmount === 0
+                  ? 'Tiket gratis akan langsung dikonfirmasi dan tiket digital Anda langsung diterbitkan.'
+                  : 'Setelah pesanan dibuat, Anda akan diarahkan ke halaman pembayaran Midtrans. Kuota tiket diamankan selama batas waktu pembayaran.'}
               </p>
             </div>
           </div>
@@ -378,7 +380,7 @@ export function TicketBookingPanel({ event }) {
               isLoading={createOrderMutation.isPending}
             >
               <CheckCircle2 className="h-4 w-4" />
-              Lanjutkan ke Pembayaran
+              {totalAmount === 0 ? 'Konfirmasi & Terbitkan Tiket' : 'Lanjutkan ke Pembayaran'}
             </Button>
           </DialogFooter>
         </DialogContent>

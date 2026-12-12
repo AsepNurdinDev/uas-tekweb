@@ -65,16 +65,6 @@ export function AppRoutes() {
             <Route path="categories" element={<CategoryManagementPage />} />
             <Route path="users" element={<UserManagementPage />} />
             <Route path="bookings" element={<BookingManagementPage />} />
-            <Route
-              path="payments"
-              element={
-                <BookingManagementPage
-                  defaultStatus="pending_verification"
-                  title="Verifikasi Pembayaran"
-                  description="Periksa bukti transfer manual dari pembeli dan verifikasi untuk menerbitkan tiket."
-                />
-              }
-            />
             <Route path="profile" element={<AdminProfilePage />} />
           </Route>
         </Route>
