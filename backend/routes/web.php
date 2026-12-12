@@ -3,8 +3,6 @@
 use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
-
+// Keep routes cacheable for Laravel production optimization.
+Route::view('/', 'welcome');
 Route::get('/sitemap.xml', SitemapController::class);

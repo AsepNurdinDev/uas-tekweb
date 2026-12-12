@@ -54,7 +54,8 @@ RUN rm -f bootstrap/cache/*.php \
         storage/logs \
         bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache \
-    && chmod -R ug+rwX storage bootstrap/cache
+    && chmod -R ug+rwX storage bootstrap/cache \
+    && chmod -R a+rX storage/app/public
 
 RUN composer dump-autoload \
         --no-dev \
