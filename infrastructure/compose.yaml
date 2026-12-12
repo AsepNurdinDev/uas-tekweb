@@ -6,10 +6,16 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
     ports:
-      - "127.0.0.1:8080:80"
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:80"
     depends_on:
       backend-nginx:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped
     init: true
     networks:
@@ -20,23 +26,30 @@ services:
       context: ..
       dockerfile: infrastructure/docker/backend/Dockerfile
     environment:
-      APP_NAME: ${APP_NAME:-Community Event}
+      APP_NAME: ${APP_NAME:-EventNih}
       APP_ENV: ${APP_ENV:-production}
-      APP_KEY: ${APP_KEY:-}
+      APP_KEY: ${APP_KEY:?Set APP_KEY in .env (run make init)}
       APP_DEBUG: ${APP_DEBUG:-false}
-      APP_URL: ${APP_URL:-http://localhost}
+      APP_URL: ${APP_URL:-https://eventnih.site}
       LOG_CHANNEL: ${LOG_CHANNEL:-stderr}
       LOG_LEVEL: ${LOG_LEVEL:-warning}
       DB_CONNECTION: mysql
       DB_HOST: database
       DB_PORT: 3306
-      DB_DATABASE: ${DB_DATABASE:-community_event}
-      DB_USERNAME: ${DB_USERNAME:-community_user}
+      DB_DATABASE: ${DB_DATABASE:-eventnih}
+      DB_USERNAME: ${DB_USERNAME:-eventnih}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       FILESYSTEM_DISK: public
       CACHE_STORE: file
       SESSION_DRIVER: file
-      QUEUE_CONNECTION: sync
+      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-sync}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+      MIDTRANS_CLIENT_KEY: ${MIDTRANS_CLIENT_KEY:-}
+      MIDTRANS_IS_PRODUCTION: ${MIDTRANS_IS_PRODUCTION:-false}
+      MIDTRANS_NOTIFICATION_URL: ${MIDTRANS_NOTIFICATION_URL:-https://eventnih.site/api/v1/payments/midtrans/notification}
+      MIDTRANS_FINISH_URL: ${MIDTRANS_FINISH_URL:-https://eventnih.site/user/my-tickets}
     volumes:
       - backend-storage:/var/www/html/storage
     depends_on:
@@ -50,11 +63,17 @@ services:
   backend-nginx:
     build:
       context: ..
-      dockerfile: infrastructure/docker/nginx/backend.Dockerfile
+      dockerfile: infrastructure/nginx/backend.Dockerfile
     volumes:
       - backend-storage:/var/www/html/storage:ro
     depends_on:
       - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/up || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     restart: unless-stopped
     init: true
     networks:
@@ -63,8 +82,8 @@ services:
   database:
     image: mysql:8.4
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE:-community_event}
-      MYSQL_USER: ${DB_USERNAME:-community_user}
+      MYSQL_DATABASE: ${DB_DATABASE:-eventnih}
+      MYSQL_USER: ${DB_USERNAME:-eventnih}
       MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
     volumes:
@@ -88,7 +107,8 @@ services:
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
-      - frontend
+      frontend:
+        condition: service_healthy
     profiles:
       - public
     restart: unless-stopped

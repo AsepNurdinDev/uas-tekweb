@@ -2,6 +2,5 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Keep this route cacheable for Laravel production optimization.
+Route::view('/', 'welcome');
