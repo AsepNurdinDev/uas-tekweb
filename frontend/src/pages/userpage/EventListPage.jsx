@@ -4,6 +4,7 @@ import { Calendar, Filter, MapPin, RotateCcw, Search } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { CardGridSkeleton, EmptyState, ErrorState } from '@/components/common/Feedback';
 import { PageHeader, Pagination } from '@/components/common/PageElements';
+import { Seo } from '@/components/common/Seo';
 import { Button, Input, Select } from '@/components/common/ui';
 import { EventCard } from '@/components/event/EventCard';
 import { categoryApi, eventApi, QUERY_KEYS } from '@/utils/api';
@@ -87,8 +88,34 @@ export default function EventListPage() {
 
   const hasActiveFilters = Boolean(search || categoryId || city || date);
 
+  const selectedCategoryName = useMemo(() => {
+    const found = (categoriesQuery.data ?? []).find((c) => String(c.id) === String(categoryId));
+    return found?.name ?? '';
+  }, [categoriesQuery.data, categoryId]);
+
+  const seoTitle = useMemo(() => {
+    const parts = [];
+    if (search) parts.push(`Pencarian "${search}"`);
+    else if (selectedCategoryName) parts.push(`Event ${selectedCategoryName}`);
+    else parts.push('Daftar Event Komunitas');
+    if (city) parts.push(`di ${city}`);
+    return parts.join(' ');
+  }, [search, selectedCategoryName, city]);
+
+  const seoDescription = useMemo(() => {
+    const details = [];
+    if (selectedCategoryName) details.push(`kategori ${selectedCategoryName}`);
+    if (city) details.push(`kota ${city}`);
+    if (search) details.push(`kata kunci "${search}"`);
+    if (details.length === 0) {
+      return 'Jelajahi katalog lengkap event komunitas terbaru berdasarkan kategori, kota, tanggal, dan harga tiket.';
+    }
+    return `Temukan daftar event komunitas terbaru untuk ${details.join(', ')} dan pesan tiketnya secara online di Community Event.`;
+  }, [search, selectedCategoryName, city]);
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <Seo title={seoTitle} description={seoDescription} canonicalPath="/events" />
       <PageHeader
         title="Daftar Event Komunitas"
         description="Cari dan filter acara berdasarkan kategori, kota, atau tanggal pelaksanaan."

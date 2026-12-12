@@ -11,9 +11,10 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/common/PageElements';
+import { Seo } from '@/components/common/Seo';
 import { Button } from '@/components/common/ui';
 import { authApi } from '@/utils/api';
 import { useAuth, useUi } from '@/utils/auth';
@@ -28,11 +29,22 @@ const userNavItems = [
   { label: 'Tiket Saya', to: '/user/my-tickets', icon: Ticket, end: true },
 ];
 
+const USER_ROUTE_TITLES = [
+  { prefix: '/user/create-event', title: 'Ajukan Event Baru' },
+  { prefix: '/user/my-events', title: 'Pengajuan Event Saya' },
+  { prefix: '/user/bookings', title: 'Riwayat Pesanan' },
+  { prefix: '/user/my-tickets', title: 'Tiket Digital Saya' },
+  { prefix: '/user/profile', title: 'Profil & Ringkasan Akun' },
+];
+
 export function UserLayout() {
   const { user, clearAuth } = useAuth();
   const { mobileSidebarOpen, setMobileSidebarOpen } = useUi();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const pageTitle =
+    USER_ROUTE_TITLES.find((entry) => pathname.startsWith(entry.prefix))?.title ?? 'Akun Saya';
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
@@ -116,6 +128,7 @@ export function UserLayout() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
+      <Seo title={pageTitle} noIndex />
       <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:fixed lg:inset-y-0 lg:block no-print">
         {sidebarContent}
       </aside>

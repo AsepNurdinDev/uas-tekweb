@@ -1,0 +1,196 @@
+================================================================================
+ARSITEKTUR DAN ALUR KERJA ASISTEN EVENT AI
+Platform: Community Event - Sistem Informasi Event Berbasis Komunitas
+================================================================================
+
+1. GAMBARAN UMUM
+--------------------------------------------------------------------------------
+Asisten Event AI adalah fitur layanan tanya-jawab otomatis yang tersedia di
+halaman beranda website Community Event (berbentuk tombol obrolan mengambang
+di pojok kanan bawah layar). Fitur ini dirancang agar pengunjung maupun
+pengguna yang sudah masuk akun bisa mendapatkan informasi mengenai acara
+komunitas dengan cepat, ramah, dan selalu sesuai dengan data terbaru yang ada
+di dalam sistem.
+
+Dengan adanya Asisten Event AI, pengunjung tidak perlu mencari satu per satu
+daftar acara secara manual. Cukup ketik pertanyaan dengan bahasa sehari-hari,
+misalnya menanyakan acara apa saja yang sedang tersedia, jadwal, lokasi, harga
+tiket, sisa kuota, hingga cara memesan tiket atau mengajukan acara baru.
+
+
+2. ARSITEKTUR SISTEM (BAGIAN-BAGIAN UTAMA)
+--------------------------------------------------------------------------------
+Agar fitur ini berjalan cepat, akurat, dan aman, sistem Asisten Event AI dibagi
+menjadi empat bagian utama yang saling bekerja sama:
+
+  [Pengguna di Website]
+           |
+           v
+  [1. Jendela Obrolan (Tampilan Website)]
+           |  (Mengirim pertanyaan & riwayat obrolan singkat)
+           v
+  [2. Server Aplikasi (Perantara & Pengatur)] <---> [3. Basis Data Acara]
+           |                                        (Hanya membaca info acara
+           |  (Mengirim panduan + data acara         & kategori yang sudah
+           |   terbaru + pertanyaan pengguna)        tayang untuk umum)
+           v
+  [4. Layanan AI Google Gemini]
+           |
+           v
+  (Jawaban dikirim balik melalui Server Aplikasi ke Jendela Obrolan)
+
+Penjelasan peran masing-masing bagian:
+
+a. Jendela Obrolan di Website
+   Bagian yang dilihat langsung oleh pengunjung di halaman beranda. Di sini
+   terdapat tombol buka/tutup obrolan, pilihan pertanyaan cepat siap klik,
+   kolom mengetik pesan, tombol mulai ulang percakapan, serta penanda saat
+   asisten sedang menyiapkan jawaban.
+
+b. Server Aplikasi (Perantara)
+   Server bertindak sebagai penghubung di tengah. Tampilan website tidak
+   pernah berbicara langsung ke layanan AI Google Gemini. Semua pertanyaan
+   selalu singgah ke server terlebih dahulu agar:
+   - Kunci akses layanan AI tetap tersimpan rahasia di dalam server.
+   - Server dapat mengambil data acara terbaru dari basis data sebelum
+     meminta AI menjawab.
+   - Jumlah pertanyaan dapat dibatasi agar sistem tetap stabil dan tidak
+     disalahgunakan.
+
+c. Basis Data Acara (Sumber Informasi Resmi)
+   Tempat penyimpanan seluruh informasi acara komunitas yang dikelola oleh
+   platform. Untuk keperluan Asisten AI, server hanya mengambil data yang
+   memang bersifat publik, yaitu daftar kategori aktif dan daftar acara yang
+   sudah disetujui Admin untuk tayang. Data pribadi pengguna sama sekali tidak
+   diambil.
+
+d. Layanan AI Google Gemini
+   Otak pengolah bahasa yang memahami maksud pertanyaan pengguna dan menyusun
+   jawaban dalam Bahasa Indonesia yang natural, rapi, dan mudah dibaca
+   berdasarkan data acara yang diberikan oleh server.
+
+
+3. ALUR KERJA LENGKAP (LANGKAH DEMI LANGKAH)
+--------------------------------------------------------------------------------
+Berikut urutan proses yang terjadi sejak pengguna membuka obrolan hingga
+menerima jawaban di layar:
+
+Langkah 1: Pengguna Membuka Jendela Obrolan
+- Pengunjung membuka halaman beranda website.
+- Di pojok kanan bawah terdapat tombol Asisten Event AI. Saat tombol ditekan,
+  jendela obrolan muncul dengan pesan sapaan awal dan beberapa contoh
+  pertanyaan cepat (seperti daftar event tersedia, cara pesan tiket, dan cara
+  mengajukan event).
+
+Langkah 2: Pengguna Mengirim Pertanyaan
+- Pengguna mengetik pertanyaan atau menekan salah satu tombol pertanyaan cepat.
+- Pertanyaan tersebut langsung tampil di layar obrolan beserta waktu kirimnya,
+  dan muncul animasi penanda bahwa asisten sedang mengetik jawaban.
+- Bersama pertanyaan baru, website juga ikut menyertakan maksimal 10 pesan
+  terakhir dari percakapan yang sedang berlangsung agar AI tetap nyambung
+  dengan topik yang sedang dibahas.
+
+Langkah 3: Pemeriksaan Keamanan dan Kelayakan Pesan di Server
+- Server menerima kiriman pesan dan langsung melakukan dua pemeriksaan:
+  1) Pembatasan frekuensi: setiap pengguna dibatasi maksimal 20 pertanyaan
+     dalam 1 menit agar layanan tidak terkena spam dan kuota tetap awet.
+  2) Pemeriksaan isi: memastikan pesan tidak kosong dan panjangnya wajar
+     (maksimal 1.000 karakter).
+
+Langkah 4: Pengambilan Data Acara Terbaru dari Basis Data
+- Sebelum menghubungi AI, server membaca kondisi terkini di basis data:
+  - Waktu server saat ini.
+  - Seluruh kategori acara yang aktif beserta penjelasannya.
+  - Daftar acara yang sudah disetujui dan dipublikasikan (hingga 50 acara
+    terdekat), meliputi: judul acara, kategori, ringkasan deskripsi, tanggal
+    dan jam pelaksanaan, nama tempat, alamat, kota, nama dan kontak
+    penyelenggara, daftar jenis tiket, harga (termasuk keterangan gratis),
+    sisa kuota tiket yang masih tersedia, serta alamat halaman detail acaranya.
+- Semua data tersebut dirangkum oleh server menjadi catatan informasi resmi
+  yang bersifat "hanya baca" (AI tidak bisa mengubah data apa pun).
+
+Langkah 5: Penggabungan Aturan, Data Acara, dan Pertanyaan
+- Server menyiapkan satu paket informasi untuk dikirim ke Google Gemini yang
+  berisi:
+  1) Peran dan aturan menjawab (harus pakai Bahasa Indonesia yang sopan,
+     ringkas, mudah dibaca, tidak boleh mengarang acara/harga/jadwal, dan
+     memahami alur resmi platform).
+  2) Catatan data acara dan kategori terbaru dari Langkah 4.
+  3) Riwayat percakapan singkat sebelumnya dan pertanyaan terbaru pengguna.
+
+Langkah 6: Penyusunan Jawaban oleh Google Gemini
+- Google Gemini membaca pertanyaan pengguna, mencocokkannya dengan data acara
+  terbaru yang dikirim oleh server, lalu merangkai jawaban yang akurat dan
+  sesuai konteks.
+- Tingkat kreativitas AI diatur rendah agar jawaban tetap berpegang pada fakta
+  di dalam sistem dan tidak mengada-ada.
+
+Langkah 7: Pengiriman Jawaban Kembali ke Pengguna
+- Server menerima hasil jawaban dari Google Gemini, merapikan teks jawabannya,
+  lalu mengirimkannya kembali ke website.
+- Jendela obrolan menampilkan jawaban asisten dengan rapi di layar pengguna.
+- Jika suatu saat jaringan terganggu atau kuota layanan AI sedang penuh,
+  server akan mengirimkan pesan penjelasan yang ramah agar pengguna tahu
+  harus mencoba kembali beberapa saat lagi, tanpa menampilkan pesan eror yang
+  membingungkan.
+
+
+4. RUANG LINGKUP INFORMASI ASISTEN EVENT AI
+--------------------------------------------------------------------------------
+Yang DAPAT dijawab oleh Asisten Event AI:
+- Daftar acara komunitas yang sedang tayang beserta kategorinya.
+- Rekomendasi acara berdasarkan minat, kategori, kota, atau anggaran (termasuk
+  acara gratis).
+- Detail jadwal, lokasi, penyelenggara, harga tiket, dan sisa kuota tiket
+  secara langsung sesuai kondisi saat itu.
+- Panduan penggunaan platform, seperti:
+  * Pengunjung bisa melihat acara tanpa masuk akun, tetapi perlu masuk akun
+    untuk memesan tiket atau mengajukan acara.
+  * Pembayaran tiket berbayar dilakukan secara online melalui Midtrans
+    (dengan batas waktu 24 jam) dan tiket digital langsung terbit otomatis
+    setelah lunas; sedangkan tiket gratis langsung terbit otomatis.
+  * Acara yang diajukan oleh pengguna perlu ditinjau dan disetujui Admin
+    terlebih dahulu sebelum tampil di halaman publik.
+
+Yang TIDAK DAPAT diakses oleh Asisten Event AI:
+- Data akun pribadi pengguna (nama akun, email, kata sandi).
+- Status pesanan tiket pribadi milik seseorang.
+- Daftar tiket digital pribadi atau status pengajuan acara milik akun tertentu.
+Jika pengguna menanyakan hal-hal pribadi tersebut, asisten akan mengarahkan
+pengguna secara sopan untuk melihatnya langsung di menu Akun Saya (Riwayat
+Pesanan, Tiket Saya, atau Pengajuan Event Saya).
+
+
+5. KEAMANAN, PRIVASI, DAN KEANDALAN
+--------------------------------------------------------------------------------
+1. Privasi Pengguna Terjaga
+   Basis data yang dibaca oleh sistem AI hanya terbatas pada informasi acara
+   dan kategori yang memang terbuka untuk umum. Informasi pribadi pengguna,
+   transaksi pembayaran, maupun data tiket tidak pernah dibuka atau dikirim ke
+   pihak AI.
+
+2. Kunci Akses Tersimpan Aman
+   Kunci penghubung ke layanan Google Gemini disimpan khusus di pengaturan
+   server dan tidak pernah dikirim ke peramban (browser) pengunjung sehingga
+   tidak bisa dilihat atau disalahgunakan orang lain.
+
+3. Mencegah Jawaban Mengarang
+   Karena data acara selalu diambil segar setiap kali ada pertanyaan dan AI
+   diberi aturan ketat untuk hanya memakai data tersebut, risiko AI memberikan
+   informasi palsu atau jadwal yang sudah tidak sesuai dapat ditekan.
+
+4. Perlindungan dari Penggunaan Berlebih
+   Pembatasan jumlah pesan per menit serta batas panjang pesan menjaga agar
+   layanan tetap responsif bagi seluruh pengunjung.
+
+
+6. MANFAAT BAGI PENGGUNA DAN PENGELOLA
+--------------------------------------------------------------------------------
+- Bagi Pengunjung: Lebih cepat menemukan acara yang cocok dan langsung paham
+  cara memesan tiket tanpa harus membaca panduan panjang.
+- Bagi Penyelenggara / Komunitas: Acara yang sudah dipublikasikan otomatis
+  dikenali dan dapat direkomendasikan oleh asisten kepada pengunjung yang
+  relevan.
+- Bagi Admin: Mengurangi beban menjawab pertanyaan berulang dari pengunjung
+  karena pertanyaan umum sudah ditangani otomatis 24 jam oleh Asisten Event AI.
+================================================================================
