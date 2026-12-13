@@ -1,14 +1,30 @@
 import { Menu } from 'lucide-react';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { Seo } from '@/components/common/Seo';
 import { Button } from '@/components/common/ui';
 import { useUi } from '@/utils/auth';
 
+const ADMIN_ROUTE_TITLES = [
+  { prefix: '/admin/events/create', title: 'Buat Event Baru — Admin' },
+  { prefix: '/admin/events', title: 'Kelola Event — Admin' },
+  { prefix: '/admin/approvals', title: 'Moderasi Pengajuan — Admin' },
+  { prefix: '/admin/categories', title: 'Kategori Event — Admin' },
+  { prefix: '/admin/users', title: 'Manajemen Pengguna — Admin' },
+  { prefix: '/admin/bookings', title: 'Manajemen Pesanan — Admin' },
+  { prefix: '/admin/profile', title: 'Profil Admin' },
+];
+
 export function AdminLayout() {
   const { mobileSidebarOpen, setMobileSidebarOpen } = useUi();
+  const { pathname } = useLocation();
+  const pageTitle =
+    ADMIN_ROUTE_TITLES.find((entry) => pathname.startsWith(entry.prefix))?.title ??
+    'Dashboard Admin';
 
   return (
     <div className="flex min-h-screen bg-slate-50">
+      <Seo title={pageTitle} noIndex />
       <aside className="hidden w-64 shrink-0 lg:fixed lg:inset-y-0 lg:block no-print">
         <AdminSidebar />
       </aside>

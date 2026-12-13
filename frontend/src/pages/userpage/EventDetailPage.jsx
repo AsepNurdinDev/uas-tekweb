@@ -1,8 +1,10 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Building2, Calendar, MapPin, Phone, User } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorState, PageLoader } from '@/components/common/Feedback';
 import { Breadcrumbs } from '@/components/common/PageElements';
+import { Seo } from '@/components/common/Seo';
 import { Badge, Button, Card, CardContent } from '@/components/common/ui';
 import { TicketBookingPanel } from '@/components/event/TicketBookingPanel';
 import { eventApi, QUERY_KEYS, resolveStorageUrl } from '@/utils/api';
@@ -17,11 +19,67 @@ export default function EventDetailPage() {
     enabled: Boolean(slug),
   });
 
+  const event = eventQuery.data;
+  const poster = resolveStorageUrl(event?.poster_url ?? event?.poster_path);
+
+  const eventJsonLd = useMemo(() => {
+    if (!event) return null;
+    const eventUrl = `${window.location.origin}/events/${event.slug}`;
+    const eventStatus =
+      event.status === 'cancelled'
+        ? 'https://schema.org/EventCancelled'
+        : 'https://schema.org/EventScheduled';
+
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'Event',
+      name: event.title,
+      description: event.description,
+      startDate: event.starts_at,
+      endDate: event.ends_at,
+      eventStatus,
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      url: eventUrl,
+      ...(poster ? { image: [poster] } : {}),
+      location: {
+        '@type': 'Place',
+        name: event.venue_name,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: event.address,
+          addressLocality: event.city,
+          addressCountry: 'ID',
+        },
+      },
+      organizer: {
+        '@type': 'Organization',
+        name: event.organizer_name,
+      },
+      offers: (event.ticket_types ?? []).map((tt) => {
+        const remaining = Math.max(0, (tt.quota ?? 0) - (tt.sold ?? 0));
+        return {
+          '@type': 'Offer',
+          name: tt.name,
+          price: tt.price,
+          priceCurrency: 'IDR',
+          availability:
+            remaining > 0 ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
+          url: eventUrl,
+        };
+      }),
+    };
+  }, [event, poster]);
+
   if (eventQuery.isLoading) return <PageLoader label="Memuat detail event..." />;
 
-  if (eventQuery.isError || !eventQuery.data) {
+  if (eventQuery.isError || !event) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+        <Seo
+          title="Event Tidak Ditemukan"
+          description="Event yang Anda cari tidak tersedia atau telah dihapus."
+          noIndex
+        />
         <ErrorState
           title="Event tidak ditemukan"
           message={
@@ -42,11 +100,16 @@ export default function EventDetailPage() {
     );
   }
 
-  const event = eventQuery.data;
-  const poster = resolveStorageUrl(event.poster_url ?? event.poster_path);
-
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <Seo
+        title={`${event.title} — ${event.city}`}
+        description={event.description}
+        canonicalPath={`/events/${event.slug}`}
+        image={poster}
+        type="article"
+        jsonLd={eventJsonLd}
+      />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Breadcrumbs
           items={[

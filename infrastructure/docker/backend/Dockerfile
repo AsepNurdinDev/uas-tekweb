@@ -1,6 +1,6 @@
-# PHP 8.3 is the project's declared minimum runtime and a stable target for
+# PHP 8.4 is required by the project's declared minimum runtime and a stable target for
 # Laravel 13. Keep the build deterministic instead of tracking PHP 8.5.
-FROM php:8.3-fpm-bookworm
+FROM php:8.4-fpm-bookworm
 
 ENV COMPOSER_ALLOW_SUPERUSER=1 \
     PHP_OPCACHE_ENABLE=1

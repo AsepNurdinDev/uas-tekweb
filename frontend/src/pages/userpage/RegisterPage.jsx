@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { FormField } from '@/components/common/FormFields';
 import { BrandLogo } from '@/components/common/PageElements';
+import { Seo } from '@/components/common/Seo';
 import {
   Button,
   Card,
@@ -74,6 +75,11 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-12">
+      <Seo
+        title="Daftar Akun Baru"
+        description="Daftar akun gratis di Community Event untuk mengajukan event dan memesan tiket acara komunitas."
+        noIndex
+      />
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
           <BrandLogo />

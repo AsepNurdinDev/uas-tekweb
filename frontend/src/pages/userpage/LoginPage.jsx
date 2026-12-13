@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { FormField } from '@/components/common/FormFields';
 import { BrandLogo } from '@/components/common/PageElements';
+import { Seo } from '@/components/common/Seo';
 import {
   Button,
   Card,
@@ -65,6 +66,11 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-12">
+      <Seo
+        title="Masuk Akun"
+        description="Masuk ke akun Community Event untuk mengajukan event komunitas atau memesan tiket acara."
+        noIndex
+      />
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
           <BrandLogo />

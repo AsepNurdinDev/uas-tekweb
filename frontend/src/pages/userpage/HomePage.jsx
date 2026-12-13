@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CalendarPlus, Search } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AiChatWidget } from '@/components/common/AiChatWidget';
 import { CardGridSkeleton, EmptyState, ErrorState } from '@/components/common/Feedback';
 import { Pagination } from '@/components/common/PageElements';
+import { Seo } from '@/components/common/Seo';
 import { Button, Input } from '@/components/common/ui';
 import { EventCard } from '@/components/event/EventCard';
 import { aiApi, categoryApi, eventApi, QUERY_KEYS } from '@/utils/api';
@@ -37,6 +38,22 @@ export default function HomePage() {
 
   const events = eventsQuery.data?.data ?? [];
   const categories = categoriesQuery.data ?? [];
+  const activeCategory = categories.find((cat) => String(cat.id) === String(selectedCategoryId));
+
+  const websiteJsonLd = useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Community Event',
+      url: window.location.origin,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${window.location.origin}/events?search={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    }),
+    [],
+  );
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -50,6 +67,16 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+      <Seo
+        title={activeCategory ? `Event ${activeCategory.name} Terbaru` : undefined}
+        description={
+          activeCategory
+            ? `Jelajahi dan pesan tiket event ${activeCategory.name} terbaru dari berbagai komunitas di Community Event.`
+            : 'Temukan, bagikan, dan pesan tiket berbagai event komunitas seperti konser, seminar, workshop, dan festival di Community Event.'
+        }
+        canonicalPath="/"
+        jsonLd={websiteJsonLd}
+      />
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
