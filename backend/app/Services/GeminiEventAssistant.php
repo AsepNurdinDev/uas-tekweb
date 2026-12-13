@@ -6,14 +6,22 @@ use App\Models\Category;
 use App\Models\Event;
 use Composer\CaBundle\CaBundle;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class GeminiEventAssistant
 {
+    /** Total waktu maksimum (detik) untuk seluruh percobaan, harus < timeout nginx/axios. */
+    private const TOTAL_BUDGET_SECONDS = 50;
+
     /**
      * Send a user message to Google Gemini with live public event & category database context.
      * Personal user data (users, orders, tickets) is never read or sent to the AI.
+     *
+     * Model utama dicoba lebih dulu; bila timeout, 429, atau 5xx, model cadangan
+     * (GEMINI_FALLBACK_MODELS) dicoba secara berurutan.
      *
      * @param  array<int, array{role: string, content: string}>  $history
      * @return array{reply: string, model: string, context_summary: array{published_events: int, active_categories: int}}
@@ -21,11 +29,10 @@ class GeminiEventAssistant
     public function chat(string $message, array $history = []): array
     {
         $apiKey = trim((string) config('services.gemini.api_key'));
-        $model = trim((string) config('services.gemini.model')) ?: 'gemini-3.5-flash';
 
         if ($apiKey === '') {
             throw new RuntimeException(
-                'GEMINI_API_KEY belum dikonfigurasi di backend/.env. Tambahkan API key Gemini terlebih dahulu.',
+                'GEMINI_API_KEY belum dikonfigurasi di file .env (root project). Tambahkan API key Gemini terlebih dahulu.',
                 503,
             );
         }
@@ -50,85 +57,165 @@ class GeminiEventAssistant
             'parts' => [['text' => trim($message)]],
         ];
 
+        $payload = [
+            'system_instruction' => [
+                'parts' => [
+                    ['text' => $this->buildSystemInstruction($contextText)],
+                ],
+            ],
+            'contents' => $contents,
+            'generationConfig' => [
+                'maxOutputTokens' => 4096,
+            ],
+        ];
+
+        $thinkingLevel = trim((string) config('services.gemini.thinking_level'));
+        if ($thinkingLevel !== '') {
+            $payload['generationConfig']['thinkingConfig'] = ['thinkingLevel' => $thinkingLevel];
+        }
+
+        $deadline = microtime(true) + self::TOTAL_BUDGET_SECONDS;
+        $lastError = null;
+
+        foreach ($this->candidateModels() as $model) {
+            $remaining = (int) floor($deadline - microtime(true));
+            if ($remaining < 3) {
+                break;
+            }
+
+            $attemptTimeout = min((int) config('services.gemini.timeout', 30), $remaining);
+
+            try {
+                $response = $this->request($apiKey, $model, $payload, $attemptTimeout);
+
+                // Beberapa model menolak thinkingConfig: ulangi sekali tanpa field tsb.
+                if ($response->status() === 400 && isset($payload['generationConfig']['thinkingConfig'])) {
+                    $withoutThinking = $payload;
+                    unset($withoutThinking['generationConfig']['thinkingConfig']);
+                    $response = $this->request($apiKey, $model, $withoutThinking, $attemptTimeout);
+                }
+            } catch (ConnectionException $e) {
+                Log::warning('Gemini connection/timeout error', ['model' => $model, 'error' => $e->getMessage()]);
+                $lastError = new RuntimeException(
+                    'Layanan AI tidak merespons tepat waktu. Silakan coba lagi beberapa saat lagi.',
+                    503,
+                );
+
+                continue;
+            }
+
+            if ($response->successful()) {
+                $reply = $this->extractReply($response);
+
+                if ($reply !== '') {
+                    return [
+                        'reply' => $reply,
+                        'model' => $model,
+                        'context_summary' => $summary,
+                    ];
+                }
+
+                Log::warning('Gemini returned an empty reply', [
+                    'model' => $model,
+                    'finishReason' => $response->json('candidates.0.finishReason'),
+                ]);
+                $lastError = new RuntimeException(
+                    'Asisten AI tidak dapat menghasilkan jawaban untuk pertanyaan tersebut. Coba ubah kalimat pertanyaan Anda.',
+                    502,
+                );
+
+                continue;
+            }
+
+            $status = $response->status();
+            Log::warning('Gemini API error', [
+                'model' => $model,
+                'status' => $status,
+                'message' => (string) $response->json('error.message', ''),
+            ]);
+
+            if ($status === 429) {
+                $lastError = new RuntimeException(
+                    'Kuota permintaan layanan AI sedang penuh. Silakan coba lagi beberapa saat lagi.',
+                    429,
+                );
+
+                continue;
+            }
+
+            if ($status === 401 || $status === 403) {
+                // API key salah/dibatasi: model cadangan tidak akan membantu.
+                throw new RuntimeException(
+                    'API key Gemini ditolak. Periksa GEMINI_API_KEY di file .env.',
+                    502,
+                );
+            }
+
+            if ($status === 400 || $status === 404) {
+                $lastError = new RuntimeException(
+                    "Konfigurasi Gemini tidak valid atau model '{$model}' tidak ditemukan. Periksa GEMINI_MODEL di file .env.",
+                    502,
+                );
+
+                continue;
+            }
+
+            $lastError = new RuntimeException(
+                'Layanan AI sedang sibuk. Silakan coba lagi beberapa saat lagi.',
+                503,
+            );
+        }
+
+        throw $lastError ?? new RuntimeException(
+            'Layanan AI tidak merespons tepat waktu. Silakan coba lagi beberapa saat lagi.',
+            503,
+        );
+    }
+
+    /**
+     * @return array<int, string> model utama diikuti model cadangan (tanpa duplikat)
+     */
+    private function candidateModels(): array
+    {
+        $primary = trim((string) config('services.gemini.model')) ?: 'gemini-3.8-flash';
+        $fallbacks = array_map('trim', explode(',', (string) config('services.gemini.fallback_models')));
+
+        return array_values(array_unique(array_filter([$primary, ...$fallbacks])));
+    }
+
+    private function request(string $apiKey, string $model, array $payload, int $timeout): Response
+    {
         $endpoint = sprintf(
             'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent',
             rawurlencode($model),
         );
 
-        try {
-            $http = Http::timeout(25)->withHeaders([
+        $http = Http::timeout($timeout)
+            ->connectTimeout(8)
+            ->withOptions(['force_ip_resolve' => 'v4'])
+            ->withHeaders([
                 'x-goog-api-key' => $apiKey,
                 'Content-Type' => 'application/json',
             ]);
 
-            if (class_exists(CaBundle::class)) {
-                $http = $http->withOptions([
-                    'verify' => CaBundle::getSystemCaRootBundlePath(),
-                ]);
-            }
-
-            $response = $http->post($endpoint, [
-                    'system_instruction' => [
-                        'parts' => [
-                            ['text' => $this->buildSystemInstruction($contextText)],
-                        ],
-                    ],
-                    'contents' => $contents,
-                    'generationConfig' => [
-                        'temperature' => 0.4,
-                        'maxOutputTokens' => 4096,
-                    ],
-                ]);
-        } catch (ConnectionException) {
-            throw new RuntimeException(
-                'Tidak dapat terhubung ke layanan Google Gemini. Periksa koneksi internet server backend.',
-                503,
-            );
+        if (class_exists(CaBundle::class)) {
+            $http = $http->withOptions([
+                'verify' => CaBundle::getSystemCaRootBundlePath(),
+            ]);
         }
 
-        if ($response->status() === 429) {
-            throw new RuntimeException(
-                'Kuota permintaan Gemini API sedang penuh (rate limit). Silakan coba lagi beberapa saat lagi.',
-                429,
-            );
-        }
+        return $http->post($endpoint, $payload);
+    }
 
-        if ($response->failed()) {
-            $apiMessage = (string) $response->json('error.message', '');
-            if ($response->status() === 400 || $response->status() === 403 || $response->status() === 404) {
-                throw new RuntimeException(
-                    'Konfigurasi Gemini API tidak valid, model tidak ditemukan, atau API key ditolak. Periksa GEMINI_API_KEY dan GEMINI_MODEL di backend/.env.',
-                    502,
-                );
-            }
-
-            throw new RuntimeException(
-                $apiMessage !== ''
-                    ? 'Layanan Gemini API mengalami kendala. Silakan coba lagi.'
-                    : 'Gagal mendapatkan respons dari Gemini API.',
-                502,
-            );
-        }
-
+    private function extractReply(Response $response): string
+    {
         $parts = $response->json('candidates.0.content.parts', []);
-        $reply = collect($parts)
+
+        return trim(collect($parts)
             ->reject(fn ($part) => is_array($part) && ! empty($part['thought']))
             ->pluck('text')
             ->filter(fn ($text) => is_string($text) && trim($text) !== '')
-            ->implode("\n");
-
-        if ($reply === '') {
-            throw new RuntimeException(
-                'Asisten AI tidak dapat menghasilkan jawaban untuk pertanyaan tersebut. Coba ubah kalimat pertanyaan Anda.',
-                502,
-            );
-        }
-
-        return [
-            'reply' => trim($reply),
-            'model' => $model,
-            'context_summary' => $summary,
-        ];
+            ->implode("\n"));
     }
 
     /**

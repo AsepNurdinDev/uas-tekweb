@@ -37,7 +37,13 @@ return [
 
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),
+        // Daftar model cadangan dipisah koma, dicoba berurutan bila model utama gagal.
+        'fallback_models' => env('GEMINI_FALLBACK_MODELS', ''),
+        // Timeout per percobaan (detik).
+        'timeout' => (int) env('GEMINI_TIMEOUT', 30),
+        // minimal | low | medium | high. Kosongkan untuk memakai default model.
+        'thinking_level' => env('GEMINI_THINKING_LEVEL', 'low'),
     ],
 
     'midtrans' => [

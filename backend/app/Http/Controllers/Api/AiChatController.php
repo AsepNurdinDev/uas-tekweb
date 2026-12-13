@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\GeminiEventAssistant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class AiChatController extends Controller
@@ -33,6 +34,8 @@ class AiChatController extends Controller
                 'data' => $result,
             ]);
         } catch (RuntimeException $e) {
+            Log::warning('AI chat failed', ['code' => $e->getCode(), 'message' => $e->getMessage()]);
+
             $status = in_array($e->getCode(), [400, 403, 429, 502, 503], true)
                 ? $e->getCode()
                 : 500;
@@ -40,6 +43,12 @@ class AiChatController extends Controller
             return response()->json([
                 'message' => $e->getMessage(),
             ], $status);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'message' => 'Asisten AI sedang mengalami gangguan. Silakan coba lagi beberapa saat lagi.',
+            ], 503);
         }
     }
 }

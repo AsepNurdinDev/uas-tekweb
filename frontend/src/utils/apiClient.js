@@ -128,6 +128,9 @@ export function parseApiError(error) {
     if (status === 404) {
       return new ApiError(data?.message || 'Data yang diminta tidak ditemukan.', 404);
     }
+    if ((status === 502 || status === 503) && data?.message) {
+      return new ApiError(data.message, status);
+    }
     if (status >= 500) {
       return new ApiError('Terjadi gangguan pada server. Silakan coba beberapa saat lagi.', status);
     }
